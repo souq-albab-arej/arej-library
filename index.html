@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتبة إلكترونية — كتب للقراءة والتحميل</title>
+<meta name="description" content="مكتبة إلكترونية عربية: اقرأ وحمّل كتباً مجانية من هاتفك أو حاسوبك.">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#fff7fa; --card:#ffffff; --ink:#5b2a3c; --muted:#9a6b7c;
+    --accent:#e7548c; --accent2:#f7a8c4; --line:#f6d3e0; --chip:#ffeef4;
+    --page:#fffdf8; --shadow:0 4px 18px rgba(231,84,140,.14);
+  }
+  body[data-theme="brown"]{
+    --bg:#f3e7d3; --card:#fbf3e2; --ink:#4a3220; --muted:#8a6b4a;
+    --accent:#8a5a2b; --accent2:#c89b62; --line:#e0cba6; --chip:#f7ecd4;
+    --page:#fdf6e3; --shadow:0 4px 18px rgba(90,58,25,.18);
+  }
+  body[data-theme="night"]{
+    --bg:#0d1626; --card:#16233c; --ink:#e8eefc; --muted:#9db2d8;
+    --accent:#7fb0ff; --accent2:#b8d2ff; --line:#2a3d63; --chip:#1c2c4a;
+    --page:#13203a; --shadow:0 4px 18px rgba(0,0,0,.45);
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Traditional Arabic",serif;
+    line-height:1.7; min-height:100vh;
+  }
+  #boot{
+    position:fixed; inset:0; background:var(--bg); color:var(--ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; font-size:22px; z-index:99; text-align:center; padding:20px;
+  }
+  #boot .flower{font-size:44px; animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  header{
+    position:sticky; top:0; z-index:20; background:var(--bg);
+    border-bottom:2px solid var(--line); padding:10px 14px 8px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .brand h1{font-size:24px; margin:0}
+  .brand .sub{color:var(--muted); font-size:14px; width:100%}
+  .themes{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+  .themes button, .chip, .navbtn{
+    border:2px solid var(--line); background:var(--chip); color:var(--ink);
+    border-radius:999px; padding:8px 14px; font-size:15px; cursor:pointer;
+    font-family:inherit; min-height:44px;
+  }
+  .themes button[aria-pressed="true"], .chip[aria-pressed="true"]{
+    background:var(--accent); color:#fff; border-color:var(--accent); font-weight:bold;
+  }
+  nav{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+  .navbtn[aria-pressed="true"]{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:bold}
+  main{max-width:960px; margin:0 auto; padding:16px 14px 90px}
+  .searchrow{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+  .searchrow input[type="search"]{
+    flex:1 1 220px; padding:12px 14px; font-size:17px; font-family:inherit;
+    border:2px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink);
+  }
+  .cats{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px}
+  .shelf{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px}
+  .book{
+    background:var(--card); border:2px solid var(--line); border-radius:18px;
+    padding:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:8px;
+  }
+  .cover{
+    border-radius:12px; min-height:190px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:8px; text-align:center;
+    padding:16px 10px; color:#7a2447; cursor:pointer; border:none; width:100%;
+    font-family:inherit;
+    background:
+      radial-gradient(circle at 18% 22%, #ffd9e8 0 26px, transparent 27px),
+      radial-gradient(circle at 82% 16%, #ffc2da 0 20px, transparent 21px),
+      radial-gradient(circle at 78% 84%, #ffd9e8 0 30px, transparent 31px),
+      radial-gradient(circle at 12% 86%, #ffe6f0 0 18px, transparent 19px),
+      linear-gradient(160deg,#fff0f6,#ffd3e4);
+  }
+  body[data-theme="brown"] .cover{
+    color:#f7ecd4;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(200,155,98,.55) 0 26px, transparent 27px),
+      radial-gradient(circle at 82% 84%, rgba(200,155,98,.45) 0 30px, transparent 31px),
+      linear-gradient(160deg,#6b4525,#4a3220);
+  }
+  body[data-theme="night"] .cover{
+    color:#e8eefc;
+    background:
+      radial-gradient(circle at 80% 18%, #f4f7ff 0 16px, transparent 17px),
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,.8) 0 2px, transparent 3px),
+      radial-gradient(circle at 60% 60%, rgba(255,255,255,.7) 0 2px, transparent 3px),
+      radial-gradient(circle at 35% 80%, rgba(255,255,255,.8) 0 2px, transparent 3px),
+      linear-gradient(160deg,#1c2c4a,#0d1626);
+  }
+  .cover .ct{font-size:26px; font-weight:bold; line-height:1.4}
+  .cover .ca{font-size:15px; opacity:.85}
+  .cover .orn{font-size:22px}
+  .book h2{margin:0; font-size:20px}
+  .meta{color:var(--muted); font-size:14px}
+  .desc{font-size:15px; margin:0}
+  .rowbtns{display:flex; gap:8px; flex-wrap:wrap; margin-top:auto}
+  .bigbtn{
+    flex:1 1 120px; min-height:52px; border:none; border-radius:14px; cursor:pointer;
+    background:var(--accent); color:#fff; font-size:17px; font-weight:bold;
+    font-family:inherit; padding:10px 12px; text-decoration:none;
+    display:inline-flex; align-items:center; justify-content:center; text-align:center;
+  }
+  .bigbtn.alt{background:var(--chip); color:var(--ink); border:2px solid var(--accent)}
+  .favbtn{
+    min-width:52px; min-height:52px; border-radius:14px; cursor:pointer; font-size:22px;
+    background:var(--chip); border:2px solid var(--line); color:var(--ink);
+  }
+  .favbtn[aria-pressed="true"]{background:var(--accent2); border-color:var(--accent)}
+  .empty,.soon{
+    background:var(--card); border:2px dashed var(--line); border-radius:18px;
+    padding:28px 18px; text-align:center; font-size:18px;
+  }
+  .soon{margin-top:22px}
+  .soon h2{margin:0 0 6px}
+  /* reader */
+  #reader{display:none}
+  #reader.open{display:block}
+  #reader.full{
+    position:fixed; inset:0; z-index:50; background:var(--bg);
+    overflow-y:auto; padding:12px 12px 40px;
+  }
+  .readerbar{
+    position:sticky; top:0; z-index:5; background:var(--bg);
+    padding:8px 0 10px; display:flex; flex-direction:column; gap:8px;
+  }
+  #reader.full .readerbar{top:0}
+  .pagenav{display:flex; align-items:center; gap:8px}
+  .pagebtn{
+    flex:1; min-height:60px; border:none; border-radius:16px; cursor:pointer;
+    background:var(--accent); color:#fff; font-size:19px; font-weight:bold;
+    font-family:inherit; padding:10px 6px;
+  }
+  .pagebtn:disabled{opacity:.35; cursor:default}
+  .pageind{font-size:16px; font-weight:bold; white-space:nowrap; min-width:96px; text-align:center}
+  .toolrow{display:flex; gap:8px; flex-wrap:wrap}
+  .toolbtn{
+    flex:1 1 140px; min-height:52px; border-radius:14px; cursor:pointer;
+    background:var(--chip); color:var(--ink); border:2px solid var(--accent);
+    font-size:17px; font-weight:bold; font-family:inherit; padding:8px;
+  }
+  .hint{text-align:center; color:var(--muted); font-size:15px; margin:2px 0}
+  .page{
+    background:var(--page); border:2px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:34px 26px; min-height:52vh;
+    font-size:21px; line-height:2.1; touch-action:pan-y;
+  }
+  .page p{margin:0 0 14px}
+  .page .pageno{text-align:center; color:var(--muted); font-size:15px; margin-top:20px}
+  /* notes */
+  #notes{display:none}
+  #notes.open{display:block}
+  .noteform{background:var(--card); border:2px solid var(--line); border-radius:18px; padding:16px; box-shadow:var(--shadow)}
+  .noteform textarea{
+    width:100%; min-height:110px; font-size:18px; font-family:inherit; line-height:1.8;
+    border:2px solid var(--line); border-radius:14px; padding:12px;
+    background:var(--page); color:var(--ink); resize:vertical;
+  }
+  .picker{display:flex; gap:6px; flex-wrap:wrap; margin:10px 0}
+  .picker button{
+    min-width:46px; min-height:46px; font-size:24px; border-radius:12px; cursor:pointer;
+    background:var(--chip); border:2px solid var(--line);
+  }
+  .picker button[aria-pressed="true"]{border-color:var(--accent); background:var(--accent2)}
+  .picker .swatch{border-radius:50%; min-width:44px}
+  .pickerlabel{font-weight:bold; margin-top:12px}
+  .notelist{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-top:18px}
+  .note{border-radius:16px; padding:16px; border:2px solid var(--line); color:#4a3220; box-shadow:var(--shadow)}
+  .note .stickers{font-size:30px; letter-spacing:4px}
+  .note .when{font-size:13px; opacity:.7}
+  .note .del{
+    margin-top:10px; min-height:44px; border-radius:12px; cursor:pointer;
+    border:2px solid #c0392b; background:#fff; color:#c0392b;
+    font-family:inherit; font-size:15px; font-weight:bold; padding:6px 14px;
+  }
+  footer{text-align:center; color:var(--muted); padding:18px; font-size:14px}
+  .hidden{display:none !important}
+</style>
+</head>
+<body data-theme="pink">
+
+<div id="boot" role="status">
+  <div class="flower">❀</div>
+  <div>جارٍ فتح المكتبة…</div>
+  <div style="font-size:15px">إن طال الانتظار، تحققي من الاتصال ثم أعيدي تحميل الصفحة.</div>
+</div>
+
+<header>
+  <div class="brand">
+    <h1>📚 مكتبة إلكترونية</h1>
+    <div class="sub">كتب عربية للقراءة والتحميل، من أي مكان في العالم 🌍</div>
+  </div>
+  <div class="themes" role="group" aria-label="أجواء المكتبة">
+    <button type="button" data-set-theme="pink">❀ أبيض ووردي</button>
+    <button type="button" data-set-theme="brown">❦ بني قديم</button>
+    <button type="button" data-set-theme="night">☾ ليلي بارد</button>
+  </div>
+  <nav aria-label="أقسام المكتبة">
+    <button type="button" class="navbtn" id="nav-shelf" aria-pressed="true">📖 رف الكتب</button>
+    <button type="button" class="navbtn" id="nav-notes" aria-pressed="false">ملاحظاتي 📝</button>
+  </nav>
+</header>
+
+<main>
+  <!-- رف الكتب -->
+  <section id="shelf">
+    <div class="searchrow">
+      <input type="search" id="search" placeholder="ابحثي عن كتاب أو مؤلف…" aria-label="بحث في الكتب">
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="تصنيفات الكتب"></div>
+    <div class="shelf" id="books"></div>
+    <div class="empty hidden" id="no-results">لا كتب مطابقة لبحثك الآن 🌸 جرّبي كلمة أخرى.</div>
+
+    <div class="soon">
+      <h2>💛 الكتب المدفوعة قريباً</h2>
+      <p style="margin:0">نجهّز قسم الكتب المدفوعة ليصلك بأمان من أي بلد. حتى ذلك الحين، كل كتب الرف مجانية للقراءة والتحميل.</p>
+    </div>
+  </section>
+
+  <!-- القارئ -->
+  <section id="reader" aria-label="قارئ الكتاب">
+    <div class="readerbar">
+      <div class="toolrow">
+        <button type="button" class="toolbtn" id="btn-full">⛶ ملء الشاشة</button>
+        <button type="button" class="toolbtn hidden" id="btn-unfull">✕ إغلاق ملء الشاشة</button>
+        <button type="button" class="toolbtn" id="btn-close-reader">✕ إغلاق الكتاب</button>
+      </div>
+      <div class="pagenav">
+        <button type="button" class="pagebtn" id="btn-prev">→ الصفحة السابقة</button>
+        <div class="pageind" id="page-ind">صفحة 1 من 8</div>
+        <button type="button" class="pagebtn" id="btn-next">الصفحة التالية ←</button>
+      </div>
+      <p class="hint">👆 مرّري إصبعك على الصفحة للتقليب</p>
+    </div>
+    <article class="page" id="page"></article>
+  </section>
+
+  <!-- ملاحظاتي -->
+  <section id="notes" aria-label="ملاحظاتي">
+    <h2 style="margin-top:0">ملاحظاتي 📝</h2>
+    <p class="meta">ملاحظاتك خاصة بك، محفوظة على جهازك فقط.</p>
+    <form class="noteform" id="note-form">
+      <label for="note-text" style="font-weight:bold">اكتبي ملاحظة جديدة</label>
+      <textarea id="note-text" placeholder="ماذا ترك الكتاب في قلبك اليوم؟"></textarea>
+      <div class="pickerlabel">إيموجيات</div>
+      <div class="picker" id="emoji-picker"></div>
+      <div class="pickerlabel">ملصقات (حتى 6)</div>
+      <div class="picker" id="sticker-picker"></div>
+      <div class="pickerlabel">لون الورق</div>
+      <div class="picker" id="color-picker"></div>
+      <button type="submit" class="bigbtn" style="width:100%">💾 حفظ الملاحظة</button>
+    </form>
+    <div class="notelist" id="note-list"></div>
+    <div class="empty hidden" id="no-notes" style="margin-top:18px">لا ملاحظات بعد 🌸 اكتبي أول ملاحظة لك.</div>
+  </section>
+</main>
+
+<footer>مكتبة إلكترونية ❀ كتب مجانية للقراءة والتحميل، والكتب المدفوعة قريباً</footer>
+
+<script>
+"use strict";
+/* ===== بيانات الكتب: لإضافة كتاب جديد، أضيفي عنصراً هنا فقط =====
+   الحقول: id, title, author, category, free, pdf (اسم الملف بجانب الصفحة),
+   description, pages (مصفوفة نصوص الصفحات، كل عنصر صفحة) */
+var BOOKS = [
+  {
+    id: "alkitab-alsaghir",
+    title: "الكتاب الصغير",
+    author: "من قصص المكتبة",
+    category: "قصص",
+    free: true,
+    pdf: "alkitab-alsaghir.pdf",
+    description: "قصة دافئة قصيرة عن كتاب صغير على رف مكتبة هادئة، ينتظر قارئة تكتشف أن قيمة الكتاب ليست بعدد صفحاته، بل بما يتركه في القلب.",
+    pages: [
+      "في مكتبة هادئة تطلّ نوافذها على شارع قديم، كان على الرف الأخير كتابٌ صغير، غلافه ورديّ مزهّر، وصفحاته ثمانٍ فقط.\n\nكانت الكتب الكبيرة حوله تتفاخر بعناوينها الطويلة، أما هو فكان يصمت، وينتظر.",
+      "كل صباح، تدخل الشمس من النافذة وتلمس الرفوف واحداً واحداً، فتلمع أغلفة الكتب الكبيرة، ويبقى الكتاب الصغير في ظلّها.\n\nقال في نفسه: من سيختار كتاباً من ثماني صفحات؟",
+      "في يوم ممطر، دخلت فتاة صغيرة تحمل مظلة حمراء، وجلست قرب النافذة تبحث عن قصة قصيرة تقرأها قبل أن يتوقف المطر.\n\nمرّت عيناها على الكتب الكبيرة، ثم توقفت عند الغلاف الورديّ المزهّر.",
+      "مدّت يدها وأخذت الكتاب الصغير، فارتجف قلبه الورقيّ فرحاً.\n\nفتحت الصفحة الأولى، وقرأت ببطء، وابتسمت. ثم الثانية، فاتسعت ابتسامتها أكثر.",
+      "قرأت الفتاة الصفحات الثماني كلها، ولم تشعر بالوقت. وحين أغلقت الكتاب، ضمّته إلى صدرها لحظة، كأنها تشكر صديقاً.\n\nقال الكتاب الصغير في نفسه: لقد وجدتُ قارئتي.",
+      "في اليوم التالي عادت الفتاة مع صديقتها، وأشارت إلى الرف الأخير وقالت: هذا أجمل كتاب قرأته، قصير لكنه دافئ.\n\nفأخذته الصديقة وقرأته، وضحكت وبكت في صفحتين متجاورتين.",
+      "ومنذ ذلك اليوم، لم يعد الكتاب الصغير يخجل من صفحاته الثماني.\n\nفهم أن الكتب لا تُقاس بحجمها، بل بالقلوب التي تفتحها، وبالابتسامة التي تتركها بعد الصفحة الأخيرة.",
+      "وفي كل مساء، حين تُطفأ أنوار المكتبة، ينام الكتاب الصغير على رفّه مطمئناً، يحلم بقارئة جديدة غداً.\n\nفربما تكونين أنتِ قارئته القادمة… 🌸\n\nتمّت."
+    ]
+  }
+];
+
+/* ===== أدوات صغيرة ===== */
+function $(id){ return document.getElementById(id); }
+function store(key, value){
+  try{
+    if(value === undefined){
+      var v = localStorage.getItem(key);
+      return v === null ? null : JSON.parse(v);
+    }
+    localStorage.setItem(key, JSON.stringify(value));
+  }catch(e){ return null; }
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ===== الأجواء ===== */
+var THEMES = ["pink","brown","night"];
+function applyTheme(name){
+  if(THEMES.indexOf(name) < 0) name = "pink";
+  document.body.setAttribute("data-theme", name);
+  store("library-theme", name);
+  var btns = document.querySelectorAll("[data-set-theme]");
+  for(var i=0;i<btns.length;i++){
+    btns[i].setAttribute("aria-pressed",
+      btns[i].getAttribute("data-set-theme") === name ? "true" : "false");
+  }
+}
+document.querySelectorAll("[data-set-theme]").forEach(function(b){
+  b.addEventListener("click", function(){ applyTheme(b.getAttribute("data-set-theme")); });
+});
+applyTheme(store("library-theme") || "pink");
+
+/* ===== التنقل بين الأقسام ===== */
+function showSection(name){
+  $("shelf").classList.toggle("hidden", name !== "shelf");
+  $("notes").classList.toggle("open", name === "notes");
+  if(name !== "reader"){ closeReader(); }
+  $("nav-shelf").setAttribute("aria-pressed", name === "shelf" ? "true" : "false");
+  $("nav-notes").setAttribute("aria-pressed", name === "notes" ? "true" : "false");
+  window.scrollTo(0,0);
+}
+$("nav-shelf").addEventListener("click", function(){ showSection("shelf"); });
+$("nav-notes").addEventListener("click", function(){ showSection("notes"); renderNotes(); });
+
+/* ===== رف الكتب: بحث وتصنيفات ومفضلة ===== */
+var favorites = store("library-favorites") || [];
+var activeCat = "الكل";
+
+function categories(){
+  var seen = {"الكل":true}, list = ["الكل"];
+  BOOKS.forEach(function(b){
+    if(!seen[b.category]){ seen[b.category] = true; list.push(b.category); }
+  });
+  list.push("المفضلة ❤️");
+  return list;
+}
+function renderCats(){
+  var box = $("cats"); box.innerHTML = "";
+  categories().forEach(function(cat){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = cat;
+    b.setAttribute("aria-pressed", cat === activeCat ? "true" : "false");
+    b.addEventListener("click", function(){ activeCat = cat; renderCats(); renderBooks(); });
+    box.appendChild(b);
+  });
+}
+function renderBooks(){
+  var q = $("search").value.trim();
+  var box = $("books"); box.innerHTML = "";
+  var shown = 0;
+  BOOKS.forEach(function(book){
+    if(activeCat === "المفضلة ❤️" && favorites.indexOf(book.id) < 0) return;
+    if(activeCat !== "الكل" && activeCat !== "المفضلة ❤️" && book.category !== activeCat) return;
+    if(q && (book.title + " " + book.author + " " + book.category).indexOf(q) < 0) return;
+    shown++;
+    var isFav = favorites.indexOf(book.id) >= 0;
+    var card = document.createElement("article");
+    card.className = "book";
+    card.innerHTML =
+      '<button type="button" class="cover" data-open="' + esc(book.id) + '" aria-label="اقرأ ' + esc(book.title) + '">' +
+        '<span class="orn">❀ 🌸 ❀</span>' +
+        '<span class="ct">' + esc(book.title) + '</span>' +
+        '<span class="ca">' + esc(book.author) + '</span>' +
+        '<span class="orn">❀ 🌸 ❀</span>' +
+      '</button>' +
+      '<h2>' + esc(book.title) + '</h2>' +
+      '<div class="meta">' + esc(book.author) + ' · ' + esc(book.category) + ' · ' +
+        book.pages.length + ' صفحات · ' + (book.free ? 'مجاني' : 'مدفوع') + '</div>' +
+      '<p class="desc">' + esc(book.description) + '</p>' +
+      '<div class="rowbtns">' +
+        '<button type="button" class="bigbtn" data-open="' + esc(book.id) + '">📖 اقرأ الآن</button>' +
+        '<a class="bigbtn alt" href="' + esc(book.pdf) + '" download>⬇ تحميل PDF</a>' +
+        '<button type="button" class="favbtn" data-fav="' + esc(book.id) + '" aria-pressed="' + isFav + '" aria-label="المفضلة">' + (isFav ? "❤️" : "🤍") + '</button>' +
+      '</div>';
+    box.appendChild(card);
+  });
+  $("no-results").classList.toggle("hidden", shown > 0);
+  box.querySelectorAll("[data-open]").forEach(function(el){
+    el.addEventListener("click", function(){ openBook(el.getAttribute("data-open")); });
+  });
+  box.querySelectorAll("[data-fav]").forEach(function(el){
+    el.addEventListener("click", function(){
+      var id = el.getAttribute("data-fav");
+      var i = favorites.indexOf(id);
+      if(i >= 0) favorites.splice(i,1); else favorites.push(id);
+      store("library-favorites", favorites);
+      renderBooks();
+    });
+  });
+}
+$("search").addEventListener("input", renderBooks);
+renderCats();
+renderBooks();
+
+/* ===== القارئ ===== */
+var currentBook = null, currentPage = 0;
+
+function openBook(id){
+  for(var i=0;i<BOOKS.length;i++){ if(BOOKS[i].id === id) currentBook = BOOKS[i]; }
+  if(!currentBook) return;
+  currentPage = 0;
+  $("shelf").classList.add("hidden");
+  $("notes").classList.remove("open");
+  $("reader").classList.add("open");
+  renderPage();
+  window.scrollTo(0,0);
+}
+function closeReader(){
+  $("reader").classList.remove("open","full");
+  $("btn-full").classList.remove("hidden");
+  $("btn-unfull").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+$("btn-close-reader").addEventListener("click", function(){
+  closeReader();
+  $("shelf").classList.remove("hidden");
+  window.scrollTo(0,0);
+});
+function renderPage(){
+  if(!currentBook) return;
+  var total = currentBook.pages.length;
+  var text = currentBook.pages[currentPage];
+  var html = text.split("\n\n").map(function(p){
+    return "<p>" + esc(p).replace(/\n/g,"<br>") + "</p>";
+  }).join("");
+  html += '<div class="pageno">— ' + (currentPage+1) + ' —</div>';
+  $("page").innerHTML = html;
+  $("page-ind").textContent = "صفحة " + (currentPage+1) + " من " + total;
+  $("btn-prev").disabled = currentPage <= 0;
+  $("btn-next").disabled = currentPage >= total - 1;
+}
+function goPage(delta){
+  if(!currentBook) return;
+  var next = currentPage + delta;
+  if(next < 0 || next >= currentBook.pages.length) return;
+  currentPage = next;
+  renderPage();
+  var r = $("reader");
+  if(r.classList.contains("full")){ r.scrollTop = 0; }
+  else { window.scrollTo(0,0); }
+}
+$("btn-next").addEventListener("click", function(){ goPage(1); });
+$("btn-prev").addEventListener("click", function(){ goPage(-1); });
+document.addEventListener("keydown", function(e){
+  if(!$("reader").classList.contains("open")) return;
+  if(e.key === "ArrowLeft") goPage(1);       /* التالية في العربية */
+  else if(e.key === "ArrowRight") goPage(-1); /* السابقة */
+  else if(e.key === "Escape" && $("reader").classList.contains("full")) toggleFull(false);
+});
+
+/* ملء الشاشة داخل الصفحة فوراً، دون Fullscreen API */
+function toggleFull(on){
+  $("reader").classList.toggle("full", on);
+  $("btn-full").classList.toggle("hidden", on);
+  $("btn-unfull").classList.toggle("hidden", !on);
+  document.body.style.overflow = on ? "hidden" : "";
+  if(on) $("reader").scrollTop = 0;
+}
+$("btn-full").addEventListener("click", function(){ toggleFull(true); });
+$("btn-unfull").addEventListener("click", function(){ toggleFull(false); });
+
+/* التقليب بتمرير الإصبع: يمين = التالية، يسار = السابقة، دون منع التمرير العمودي */
+var touchX = null, touchY = null;
+$("page").addEventListener("touchstart", function(e){
+  var t = e.changedTouches[0];
+  touchX = t.clientX; touchY = t.clientY;
+}, {passive:true});
+$("page").addEventListener("touchend", function(e){
+  if(touchX === null) return;
+  var t = e.changedTouches[0];
+  var dx = t.clientX - touchX, dy = t.clientY - touchY;
+  touchX = touchY = null;
+  if(Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  if(dx > 0) goPage(1); else goPage(-1);
+}, {passive:true});
+
+/* ===== ملاحظاتي ===== */
+var EMOJIS = ["😍","🥰","😊","🌸","📚","☕","🌙","⭐","💛","😢","🤔","✨"];
+var STICKERS = ["🦋","🌸","☕","📖","🌙","⭐","🍓","🐱","🌿","🎀","🕯️","🌈","🍰","🐦","💌","🌻","🦉","🍂"];
+var PAPER = ["#fff3f7","#fff8dc","#eaf6ec","#e8f1ff","#f3eaff","#fdeeda"];
+var pickedStickers = [], pickedColor = PAPER[0];
+
+function buildPicker(boxId, items, onPick, isColor){
+  var box = $(boxId); box.innerHTML = "";
+  items.forEach(function(item){
+    var b = document.createElement("button");
+    b.type = "button";
+    if(isColor){
+      b.className = "swatch"; b.style.background = item;
+      b.setAttribute("aria-label", "لون ورق");
+      b.setAttribute("aria-pressed", item === pickedColor ? "true" : "false");
+    } else {
+      b.textContent = item;
+      b.setAttribute("aria-pressed", "false");
+    }
+    b.addEventListener("click", function(){ onPick(item, b); });
+    box.appendChild(b);
+  });
+}
+buildPicker("emoji-picker", EMOJIS, function(e){
+  var ta = $("note-text");
+  ta.value += e; ta.focus();
+});
+buildPicker("sticker-picker", STICKERS, function(s, btn){
+  var i = pickedStickers.indexOf(s);
+  if(i >= 0){ pickedStickers.splice(i,1); btn.setAttribute("aria-pressed","false"); }
+  else if(pickedStickers.length < 6){ pickedStickers.push(s); btn.setAttribute("aria-pressed","true"); }
+});
+buildPicker("color-picker", PAPER, function(c){
+  pickedColor = c;
+  $("color-picker").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.style.background && rgbToHex(b.style.background) === c ? "true" : "false");
+  });
+}, true);
+function rgbToHex(rgb){
+  var m = rgb.match(/\d+/g);
+  if(!m) return rgb;
+  return "#" + m.slice(0,3).map(function(n){
+    var h = parseInt(n,10).toString(16);
+    return h.length === 1 ? "0"+h : h;
+  }).join("");
+}
+
+function loadNotes(){ return store("library-notes") || []; }
+function renderNotes(){
+  var notes = loadNotes();
+  var box = $("note-list"); box.innerHTML = "";
+  $("no-notes").classList.toggle("hidden", notes.length > 0);
+  notes.forEach(function(note, idx){
+    var card = document.createElement("article");
+    card.className = "note";
+    card.style.background = note.color || PAPER[0];
+    card.innerHTML =
+      (note.stickers && note.stickers.length
+        ? '<div class="stickers">' + esc(note.stickers.join(" ")) + '</div>' : "") +
+      '<p style="margin:6px 0; white-space:pre-wrap">' + esc(note.text) + '</p>' +
+      '<div class="when">' + esc(note.when || "") + '</div>' +
+      '<button type="button" class="del" data-del="' + idx + '">🗑 حذف الملاحظة</button>';
+    box.appendChild(card);
+  });
+  box.querySelectorAll("[data-del]").forEach(function(el){
+    el.addEventListener("click", function(){
+      var notes2 = loadNotes();
+      notes2.splice(parseInt(el.getAttribute("data-del"),10), 1);
+      store("library-notes", notes2);
+      renderNotes();
+    });
+  });
+}
+$("note-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var text = $("note-text").value.trim();
+  if(!text && !pickedStickers.length) return;
+  var notes = loadNotes();
+  notes.unshift({
+    text: text,
+    stickers: pickedStickers.slice(),
+    color: pickedColor,
+    when: new Date().toLocaleDateString("ar", {year:"numeric",month:"long",day:"numeric"})
+  });
+  store("library-notes", notes);
+  $("note-text").value = "";
+  pickedStickers = [];
+  $("sticker-picker").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed","false");
+  });
+  renderNotes();
+});
+renderNotes();
+
+/* إخفاء رسالة الفتح بعد تجهيز الصفحة */
+requestAnimationFrame(function(){
+  var boot = $("boot");
+  if(boot) boot.parentNode.removeChild(boot);
+});
+</script>
+</body>
+</html>
