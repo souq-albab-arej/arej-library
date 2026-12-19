@@ -178,7 +178,56 @@
     border:2px solid #c0392b; background:#fff; color:#c0392b;
     font-family:inherit; font-size:15px; font-weight:bold; padding:6px 14px;
   }
+  /* نشر كتاب مجاني */
+  .publishbtn{
+    border:2px solid var(--accent); background:var(--accent); color:#fff;
+    border-radius:999px; padding:8px 18px; font-size:16px; font-weight:bold;
+    cursor:pointer; font-family:inherit; min-height:48px;
+    box-shadow:var(--shadow);
+  }
+  .publishbtn[aria-pressed="true"]{background:var(--chip); color:var(--ink)}
+  #publish{display:none}
+  #publish.open{display:block}
+  .publishform{background:var(--card); border:2px solid var(--line); border-radius:18px; padding:18px; box-shadow:var(--shadow)}
+  .publishform label{display:block; font-weight:bold; margin:14px 0 4px}
+  .publishform input[type="text"], .publishform select, .publishform textarea{
+    width:100%; padding:12px 14px; font-size:17px; font-family:inherit; line-height:1.7;
+    border:2px solid var(--line); border-radius:14px; background:var(--page); color:var(--ink);
+  }
+  .publishform textarea{min-height:96px; resize:vertical}
+  .publishform [aria-invalid="true"]{border-color:#c0392b}
+  .fielderror{display:none; color:#c0392b; font-size:15px; font-weight:bold; margin-top:4px}
+  .fielderror.show{display:block}
+  .agree{display:flex; gap:10px; align-items:flex-start; margin-top:16px;
+    background:var(--chip); border:2px solid var(--line); border-radius:14px; padding:12px}
+  .agree input{width:26px; height:26px; flex:0 0 auto; margin-top:4px; accent-color:var(--accent)}
+  .agree label{margin:0; font-weight:bold}
+  .steps{background:var(--chip); border:2px dashed var(--line); border-radius:16px; padding:6px 18px; margin:14px 0}
+  .steps ol{margin:10px 0; padding-inline-start:22px}
+  .pubactions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+  .pubstatus{display:none; margin-top:12px; font-weight:bold; text-align:center}
+  .pubstatus.show{display:block}
   footer{text-align:center; color:var(--muted); padding:18px; font-size:14px}
+  .cover img{max-width:100%; max-height:230px; border-radius:10px; object-fit:contain}
+  .apinote{display:none; background:var(--chip); border:2px dashed var(--line);
+    border-radius:14px; padding:10px 14px; margin-bottom:14px; text-align:center}
+  .apinote.show{display:block}
+  .publishform input[type="file"]{width:100%; padding:12px; font-size:16px; font-family:inherit;
+    border:2px dashed var(--accent); border-radius:14px; background:var(--page); color:var(--ink)}
+  progress{width:100%; height:22px; accent-color:var(--accent)}
+  #admin{display:none}
+  #admin.open{display:block}
+  .adminbox{background:var(--card); border:2px solid var(--line); border-radius:18px;
+    padding:18px; box-shadow:var(--shadow); margin-bottom:16px}
+  .adminbox input[type="password"]{width:100%; padding:12px 14px; font-size:17px;
+    font-family:inherit; border:2px solid var(--line); border-radius:14px;
+    background:var(--page); color:var(--ink)}
+  .subcard{background:var(--card); border:2px solid var(--line); border-radius:16px;
+    padding:16px; box-shadow:var(--shadow); margin-bottom:14px}
+  .subcard h3{margin:0 0 4px}
+  .statuschip{display:inline-block; border-radius:999px; padding:2px 12px; font-size:14px;
+    font-weight:bold; background:var(--chip); border:2px solid var(--line)}
+  .dangerbtn{background:#fff !important; color:#c0392b !important; border:2px solid #c0392b !important}
   .hidden{display:none !important}
 </style>
 </head>
@@ -203,6 +252,8 @@
   <nav aria-label="أقسام المكتبة">
     <button type="button" class="navbtn" id="nav-shelf" aria-pressed="true">📖 رف الكتب</button>
     <button type="button" class="navbtn" id="nav-notes" aria-pressed="false">ملاحظاتي 📝</button>
+    <button type="button" class="publishbtn" id="nav-publish" aria-pressed="false">📚 انشر كتابك مجاناً</button>
+    <button type="button" class="navbtn" id="nav-admin" aria-pressed="false">🔐 الإدارة</button>
   </nav>
 </header>
 
@@ -212,6 +263,7 @@
     <div class="searchrow">
       <input type="search" id="search" placeholder="ابحثي عن كتاب أو مؤلف…" aria-label="بحث في الكتب">
     </div>
+    <div class="apinote" id="api-note">تعذّر جلب الكتب الجديدة الآن، لكن كتب الرف الحالية ظاهرة ويمكنك قراءتها 🌸</div>
     <div class="cats" id="cats" role="group" aria-label="تصنيفات الكتب"></div>
     <div class="shelf" id="books"></div>
     <div class="empty hidden" id="no-results">لا كتب مطابقة لبحثك الآن 🌸 جرّبي كلمة أخرى.</div>
@@ -257,6 +309,97 @@
     </form>
     <div class="notelist" id="note-list"></div>
     <div class="empty hidden" id="no-notes" style="margin-top:18px">لا ملاحظات بعد 🌸 اكتبي أول ملاحظة لك.</div>
+  </section>
+
+  <!-- انشر كتابك مجاناً -->
+  <section id="publish" aria-label="انشر كتابك مجاناً">
+    <h2 style="margin-top:0">📚 انشر كتابك مجاناً</h2>
+    <p class="meta">هل كتبتَ كتاباً وتريد أن يقرأه الناس مجاناً؟ أرسله من هنا مباشرة إلى إدارة المكتبة، وبعد المراجعة والموافقة يظهر على الرف.</p>
+    <div class="steps">
+      <ol>
+        <li>املأ النموذج التالي واختر ملف الكتاب PDF من جهازك.</li>
+        <li>اضغط «إرسال الطلب إلى الإدارة» وانتظر رسالة الوصول.</li>
+        <li>الكتاب لا يظهر فوراً، بل بعد مراجعة إدارة المكتبة والموافقة عليه.</li>
+      </ol>
+    </div>
+    <form class="publishform" id="publish-form" novalidate>
+      <label for="pub-title">اسم الكتاب *</label>
+      <input type="text" id="pub-title" autocomplete="off">
+      <div class="fielderror" id="err-title">اكتب اسم الكتاب.</div>
+
+      <label for="pub-author">اسم المؤلف *</label>
+      <input type="text" id="pub-author" autocomplete="off">
+      <div class="fielderror" id="err-author">اكتب اسم المؤلف.</div>
+
+      <label for="pub-category">الفئة *</label>
+      <select id="pub-category">
+        <option value="">اختر الفئة…</option>
+        <option>قصص</option>
+        <option>روايات</option>
+        <option>شعر</option>
+        <option>أطفال</option>
+        <option>تعليم</option>
+        <option>دين</option>
+        <option>تاريخ</option>
+        <option>أخرى</option>
+      </select>
+      <div class="fielderror" id="err-category">اختر فئة الكتاب.</div>
+
+      <label for="pub-desc">وصف قصير للكتاب *</label>
+      <textarea id="pub-desc" placeholder="عن ماذا يتحدث الكتاب؟ سطران يكفيان."></textarea>
+      <div class="fielderror" id="err-desc">اكتب وصفاً قصيراً للكتاب.</div>
+
+      <label for="pub-sender">اسم المرسل</label>
+      <input type="text" id="pub-sender" autocomplete="name">
+
+      <label for="pub-contact">وسيلة تواصل للرد (بريد أو هاتف)</label>
+      <input type="text" id="pub-contact" autocomplete="email">
+
+      <label for="pub-pdf">ملف الكتاب PDF * (حتى 15 ميغابايت)</label>
+      <input type="file" id="pub-pdf" accept="application/pdf,.pdf">
+      <div class="fielderror" id="err-pdf">اختر ملف الكتاب بصيغة PDF.</div>
+
+      <label for="pub-cover">صورة الغلاف (اختيارية، حتى 2 ميغابايت)</label>
+      <input type="file" id="pub-cover" accept="image/jpeg,image/png,image/webp,image/gif">
+      <div class="fielderror" id="err-cover">الغلاف يجب أن يكون صورة لا تتجاوز 2 ميغابايت.</div>
+
+      <div class="agree">
+        <input type="checkbox" id="pub-agree">
+        <label for="pub-agree">أقرّ أن هذا الكتاب لي أو أن لديّ حق نشره مجاناً</label>
+      </div>
+      <div class="fielderror" id="err-agree">لا بد من الإقرار بأن الكتاب لك أو أن لديك حق نشره مجاناً.</div>
+
+      <div class="pubactions">
+        <button type="submit" class="bigbtn" id="btn-send-publish">📤 إرسال الطلب إلى الإدارة</button>
+      </div>
+      <progress id="publish-progress" class="hidden" max="100" value="0"></progress>
+      <div class="pubstatus" id="publish-status" role="status"></div>
+    </form>
+  </section>
+  <!-- الإدارة -->
+  <section id="admin" aria-label="إدارة المكتبة">
+    <h2 style="margin-top:0">🔐 إدارة المكتبة</h2>
+    <div class="adminbox" id="admin-login-box">
+      <label for="admin-password" style="font-weight:bold">كلمة مرور الإدارة</label>
+      <input type="password" id="admin-password" autocomplete="current-password">
+      <div class="pubactions">
+        <button type="button" class="bigbtn" id="btn-admin-login">دخول الإدارة</button>
+      </div>
+      <div class="pubstatus" id="admin-login-status" role="status"></div>
+    </div>
+    <div id="admin-panel" class="hidden">
+      <div class="pubactions" style="margin:0 0 16px">
+        <button type="button" class="bigbtn alt" id="btn-admin-refresh">🔄 تحديث الطلبات</button>
+        <button type="button" class="bigbtn alt" id="btn-admin-logout">تسجيل الخروج</button>
+      </div>
+      <div class="pubstatus" id="admin-status" role="status"></div>
+      <h3>⏳ طلبات قيد المراجعة</h3>
+      <div id="admin-pending"></div>
+      <h3>✅ كتب معتمدة على الرف</h3>
+      <div id="admin-approved"></div>
+      <h3>🚫 طلبات مرفوضة</h3>
+      <div id="admin-rejected"></div>
+    </div>
   </section>
 </main>
 
@@ -327,13 +470,19 @@ applyTheme(store("library-theme") || "pink");
 function showSection(name){
   $("shelf").classList.toggle("hidden", name !== "shelf");
   $("notes").classList.toggle("open", name === "notes");
+  $("publish").classList.toggle("open", name === "publish");
+  $("admin").classList.toggle("open", name === "admin");
   if(name !== "reader"){ closeReader(); }
   $("nav-shelf").setAttribute("aria-pressed", name === "shelf" ? "true" : "false");
   $("nav-notes").setAttribute("aria-pressed", name === "notes" ? "true" : "false");
+  $("nav-publish").setAttribute("aria-pressed", name === "publish" ? "true" : "false");
+  $("nav-admin").setAttribute("aria-pressed", name === "admin" ? "true" : "false");
   window.scrollTo(0,0);
 }
 $("nav-shelf").addEventListener("click", function(){ showSection("shelf"); });
 $("nav-notes").addEventListener("click", function(){ showSection("notes"); renderNotes(); });
+$("nav-publish").addEventListener("click", function(){ showSection("publish"); });
+$("nav-admin").addEventListener("click", function(){ showSection("admin"); });
 
 /* ===== رف الكتب: بحث وتصنيفات ومفضلة ===== */
 var favorites = store("library-favorites") || [];
@@ -369,16 +518,19 @@ function renderBooks(){
     var isFav = favorites.indexOf(book.id) >= 0;
     var card = document.createElement("article");
     card.className = "book";
-    card.innerHTML =
-      '<button type="button" class="cover" data-open="' + esc(book.id) + '" aria-label="اقرأ ' + esc(book.title) + '">' +
-        '<span class="orn">❀ 🌸 ❀</span>' +
+    var coverInner = book.coverUrl
+      ? '<img src="' + esc(book.coverUrl) + '" alt="غلاف ' + esc(book.title) + '">'
+      : '<span class="orn">❀ 🌸 ❀</span>' +
         '<span class="ct">' + esc(book.title) + '</span>' +
         '<span class="ca">' + esc(book.author) + '</span>' +
-        '<span class="orn">❀ 🌸 ❀</span>' +
+        '<span class="orn">❀ 🌸 ❀</span>';
+    card.innerHTML =
+      '<button type="button" class="cover" data-open="' + esc(book.id) + '" aria-label="اقرأ ' + esc(book.title) + '">' +
+        coverInner +
       '</button>' +
       '<h2>' + esc(book.title) + '</h2>' +
       '<div class="meta">' + esc(book.author) + ' · ' + esc(book.category) + ' · ' +
-        book.pages.length + ' صفحات · ' + (book.free ? 'مجاني' : 'مدفوع') + '</div>' +
+        (book.pages ? book.pages.length + ' صفحات · ' : '') + (book.free ? 'مجاني' : 'مدفوع') + '</div>' +
       '<p class="desc">' + esc(book.description) + '</p>' +
       '<div class="rowbtns">' +
         '<button type="button" class="bigbtn" data-open="' + esc(book.id) + '">📖 اقرأ الآن</button>' +
@@ -409,11 +561,20 @@ renderBooks();
 var currentBook = null, currentPage = 0;
 
 function openBook(id){
+  currentBook = null;
   for(var i=0;i<BOOKS.length;i++){ if(BOOKS[i].id === id) currentBook = BOOKS[i]; }
   if(!currentBook) return;
+  if(!currentBook.pages){
+    window.open(currentBook.pdf, "_blank");
+    return;
+  }
   currentPage = 0;
   $("shelf").classList.add("hidden");
   $("notes").classList.remove("open");
+  $("publish").classList.remove("open");
+  $("admin").classList.remove("open");
+  $("nav-publish").setAttribute("aria-pressed", "false");
+  $("nav-admin").setAttribute("aria-pressed", "false");
   $("reader").classList.add("open");
   renderPage();
   window.scrollTo(0,0);
@@ -580,6 +741,315 @@ $("note-form").addEventListener("submit", function(e){
   renderNotes();
 });
 renderNotes();
+
+/* ===== خادم المكتبة: نشر الكتب وإدارتها ===== */
+var API_BASE = "https://arej-library-api.pages.dev";
+
+function loadRemoteBooks(){
+  fetch(API_BASE + "/api/books").then(function(r){
+    if(!r.ok) throw new Error("api");
+    return r.json();
+  }).then(function(data){
+    (data.books || []).forEach(function(b){
+      BOOKS.push({
+        id: "api-" + b.id,
+        title: b.title,
+        author: b.author,
+        category: b.category,
+        free: true,
+        pdf: API_BASE + "/api/books/" + b.id + "/pdf",
+        coverUrl: b.has_cover ? API_BASE + "/api/books/" + b.id + "/cover" : null,
+        description: b.description || "",
+        pages: null
+      });
+    });
+    renderCats();
+    renderBooks();
+  }).catch(function(){
+    $("api-note").classList.add("show");
+  });
+}
+loadRemoteBooks();
+
+/* ===== انشر كتابك مجاناً: إرسال مباشر إلى الإدارة ===== */
+function publishData(){
+  return {
+    title: $("pub-title").value.trim(),
+    author: $("pub-author").value.trim(),
+    category: $("pub-category").value,
+    desc: $("pub-desc").value.trim(),
+    sender: $("pub-sender").value.trim(),
+    contact: $("pub-contact").value.trim(),
+    agree: $("pub-agree").checked,
+    pdf: $("pub-pdf").files[0] || null,
+    cover: $("pub-cover").files[0] || null
+  };
+}
+function publishErrors(d){
+  var errors = {};
+  if(!d.title) errors.title = true;
+  if(!d.author) errors.author = true;
+  if(!d.category) errors.category = true;
+  if(!d.desc) errors.desc = true;
+  if(!d.pdf || d.pdf.size > 15 * 1024 * 1024 ||
+     !/\.pdf$/i.test(d.pdf.name || "")) errors.pdf = true;
+  if(d.cover && (d.cover.size > 2 * 1024 * 1024 ||
+     !/^image\/(jpeg|png|webp|gif)$/.test(d.cover.type || ""))) errors.cover = true;
+  if(!d.agree) errors.agree = true;
+  return errors;
+}
+function showPublishErrors(errors){
+  var fields = [
+    ["title", "pub-title"], ["author", "pub-author"],
+    ["category", "pub-category"], ["desc", "pub-desc"],
+    ["pdf", "pub-pdf"], ["cover", "pub-cover"],
+    ["agree", "pub-agree"]
+  ];
+  var firstBad = null;
+  fields.forEach(function(pair){
+    var bad = !!errors[pair[0]];
+    $("err-" + pair[0]).classList.toggle("show", bad);
+    $(pair[1]).setAttribute("aria-invalid", bad ? "true" : "false");
+    if(bad && !firstBad) firstBad = $(pair[1]);
+  });
+  if(firstBad) firstBad.focus();
+  return !firstBad;
+}
+function publishStatus(msg){
+  var el = $("publish-status");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+$("publish-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var d = publishData();
+  if(!showPublishErrors(publishErrors(d))){
+    publishStatus("أكمل الحقول المطلوبة ووافق على الإقرار أولاً.");
+    return;
+  }
+  var fd = new FormData();
+  fd.append("title", d.title);
+  fd.append("author", d.author);
+  fd.append("category", d.category);
+  fd.append("description", d.desc);
+  fd.append("sender_name", d.sender);
+  fd.append("contact", d.contact);
+  fd.append("rights_declaration", "true");
+  fd.append("pdf", d.pdf);
+  if(d.cover) fd.append("cover", d.cover);
+
+  var btn = $("btn-send-publish"), bar = $("publish-progress");
+  btn.disabled = true;
+  bar.classList.remove("hidden");
+  bar.value = 0;
+  publishStatus("جارٍ إرسال كتابك إلى الإدارة… لا تغلق الصفحة.");
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API_BASE + "/api/submissions");
+  xhr.upload.addEventListener("progress", function(ev){
+    if(ev.lengthComputable) bar.value = Math.round(ev.loaded * 100 / ev.total);
+  });
+  xhr.addEventListener("load", function(){
+    btn.disabled = false;
+    bar.classList.add("hidden");
+    var data = null;
+    try{ data = JSON.parse(xhr.responseText); }catch(err){}
+    if(xhr.status >= 200 && xhr.status < 300 && data && data.ok){
+      publishStatus("✅ وصل طلبك إلى الإدارة وهو قيد المراجعة. رقم الطلب: " + data.id);
+      $("publish-form").reset();
+    } else {
+      publishStatus("⚠️ " + ((data && data.error) ||
+        "تعذّر إرسال الطلب الآن، تحقق من الاتصال وحاول مرة أخرى."));
+    }
+  });
+  xhr.addEventListener("error", function(){
+    btn.disabled = false;
+    bar.classList.add("hidden");
+    publishStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
+  });
+  xhr.send(fd);
+});
+
+/* ===== الإدارة ===== */
+var adminToken = null;
+try{ adminToken = sessionStorage.getItem("library-admin-token"); }catch(e){}
+
+function adminStatus(msg){
+  var el = $("admin-status");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+function adminFetch(path, options){
+  options = options || {};
+  options.headers = options.headers || {};
+  options.headers["Authorization"] = "Bearer " + adminToken;
+  return fetch(API_BASE + path, options);
+}
+function setAdminLoggedIn(on){
+  $("admin-login-box").classList.toggle("hidden", on);
+  $("admin-panel").classList.toggle("hidden", !on);
+}
+$("btn-admin-login").addEventListener("click", function(){
+  var pw = $("admin-password").value;
+  var st = $("admin-login-status");
+  st.classList.add("show");
+  st.textContent = "جارٍ التحقق…";
+  fetch(API_BASE + "/api/admin/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({password: pw})
+  }).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.data && res.data.ok){
+      adminToken = res.data.token;
+      try{ sessionStorage.setItem("library-admin-token", adminToken); }catch(e){}
+      $("admin-password").value = "";
+      st.textContent = "";
+      setAdminLoggedIn(true);
+      loadAdminSubmissions();
+    } else {
+      st.textContent = "⚠️ " + ((res.data && res.data.error) || "تعذّر الدخول.");
+    }
+  }).catch(function(){
+    st.textContent = "⚠️ تعذّر الاتصال بخادم المكتبة.";
+  });
+});
+$("btn-admin-logout").addEventListener("click", function(){
+  adminToken = null;
+  try{ sessionStorage.removeItem("library-admin-token"); }catch(e){}
+  setAdminLoggedIn(false);
+});
+$("btn-admin-refresh").addEventListener("click", loadAdminSubmissions);
+
+function adminOpenFile(id, kind){
+  adminFetch("/api/admin/submissions/" + id + "/" + kind).then(function(r){
+    if(!r.ok) throw new Error("file");
+    return r.blob();
+  }).then(function(blob){
+    var url = URL.createObjectURL(blob);
+    window.open(url, "_blank");
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+  }).catch(function(){
+    adminStatus("⚠️ تعذّر فتح الملف، حدّث الطلبات وحاول مرة أخرى.");
+  });
+}
+function adminAction(id, action, confirmMsg){
+  if(confirmMsg && !window.confirm(confirmMsg)) return;
+  var options = action === "delete"
+    ? {method: "DELETE"}
+    : {method: "POST"};
+  var path = "/api/admin/submissions/" + id +
+    (action === "delete" ? "" : "/" + action);
+  adminFetch(path, options).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.data && res.data.ok){
+      adminStatus("✅ تم بنجاح.");
+      loadAdminSubmissions();
+    } else {
+      adminStatus("⚠️ " + ((res.data && res.data.error) || "تعذّر تنفيذ الإجراء."));
+    }
+  }).catch(function(){
+    adminStatus("⚠️ تعذّر الاتصال بخادم المكتبة.");
+  });
+}
+function renderAdminList(boxId, items, emptyMsg){
+  var box = $(boxId);
+  box.innerHTML = "";
+  if(!items.length){
+    box.innerHTML = '<div class="empty">' + esc(emptyMsg) + '</div>';
+    return;
+  }
+  var statusNames = {pending: "قيد المراجعة", approved: "معتمد", rejected: "مرفوض"};
+  items.forEach(function(s){
+    var card = document.createElement("article");
+    card.className = "subcard";
+    var sizeMb = (s.pdf_size / 1048576).toFixed(2);
+    card.innerHTML =
+      '<h3>' + esc(s.title) + '</h3>' +
+      '<span class="statuschip">' + esc(statusNames[s.status] || s.status) +
+        ' · طلب رقم ' + s.id + '</span>' +
+      '<div class="meta">' + esc(s.author) + ' · ' + esc(s.category) +
+        ' · PDF بحجم ' + sizeMb + ' ميغابايت · وصل في ' + esc(s.created_at || "") + '</div>' +
+      '<p class="desc">' + esc(s.description) + '</p>' +
+      '<div class="meta">المرسل: ' + esc(s.sender_name || "—") +
+        ' · التواصل: ' + esc(s.contact || "—") + '</div>' +
+      '<div class="rowbtns">' +
+        '<button type="button" class="bigbtn" data-admin-pdf="' + s.id + '">📖 فتح PDF للمراجعة</button>' +
+        (s.cover_type
+          ? '<button type="button" class="bigbtn alt" data-admin-cover="' + s.id + '">🖼 الغلاف</button>'
+          : "") +
+      '</div>' +
+      '<div class="rowbtns">' +
+        (s.status !== "approved"
+          ? '<button type="button" class="bigbtn" data-admin-approve="' + s.id + '">✅ موافقة ونشر</button>' : "") +
+        (s.status === "pending"
+          ? '<button type="button" class="bigbtn alt" data-admin-reject="' + s.id + '">🚫 رفض</button>' : "") +
+        '<button type="button" class="bigbtn dangerbtn" data-admin-delete="' + s.id + '">🗑 حذف نهائي</button>' +
+      '</div>';
+    box.appendChild(card);
+  });
+  box.querySelectorAll("[data-admin-pdf]").forEach(function(el){
+    el.addEventListener("click", function(){ adminOpenFile(el.getAttribute("data-admin-pdf"), "pdf"); });
+  });
+  box.querySelectorAll("[data-admin-cover]").forEach(function(el){
+    el.addEventListener("click", function(){ adminOpenFile(el.getAttribute("data-admin-cover"), "cover"); });
+  });
+  box.querySelectorAll("[data-admin-approve]").forEach(function(el){
+    el.addEventListener("click", function(){
+      adminAction(el.getAttribute("data-admin-approve"), "approve",
+        "الموافقة على نشر هذا الكتاب على الرف للجميع؟");
+    });
+  });
+  box.querySelectorAll("[data-admin-reject]").forEach(function(el){
+    el.addEventListener("click", function(){
+      adminAction(el.getAttribute("data-admin-reject"), "reject",
+        "رفض هذا الطلب؟ لن يظهر الكتاب للعامة.");
+    });
+  });
+  box.querySelectorAll("[data-admin-delete]").forEach(function(el){
+    el.addEventListener("click", function(){
+      adminAction(el.getAttribute("data-admin-delete"), "delete",
+        "حذف هذا الكتاب وملفاته نهائياً؟ لا يمكن التراجع.");
+    });
+  });
+}
+function loadAdminSubmissions(){
+  if(!adminToken) return;
+  adminStatus("جارٍ جلب الطلبات…");
+  adminFetch("/api/admin/submissions").then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.status === 401){
+      adminToken = null;
+      try{ sessionStorage.removeItem("library-admin-token"); }catch(e){}
+      setAdminLoggedIn(false);
+      var st = $("admin-login-status");
+      st.classList.add("show");
+      st.textContent = "انتهت جلسة الإدارة، ادخلي من جديد.";
+      return;
+    }
+    if(!res.data || !res.data.ok) throw new Error("admin");
+    var all = res.data.submissions || [];
+    renderAdminList("admin-pending",
+      all.filter(function(s){ return s.status === "pending"; }),
+      "لا طلبات قيد المراجعة الآن 🌸");
+    renderAdminList("admin-approved",
+      all.filter(function(s){ return s.status === "approved"; }),
+      "لا كتب معتمدة بعد.");
+    renderAdminList("admin-rejected",
+      all.filter(function(s){ return s.status === "rejected"; }),
+      "لا طلبات مرفوضة.");
+    adminStatus("");
+  }).catch(function(){
+    adminStatus("⚠️ تعذّر جلب الطلبات، تحققي من الاتصال وحاولي التحديث.");
+  });
+}
+if(adminToken){
+  setAdminLoggedIn(true);
+  loadAdminSubmissions();
+}
 
 /* إخفاء رسالة الفتح بعد تجهيز الصفحة */
 requestAnimationFrame(function(){
