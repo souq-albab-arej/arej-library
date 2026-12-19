@@ -236,6 +236,15 @@
   .statuschip{display:inline-block; border-radius:999px; padding:2px 12px; font-size:14px;
     font-weight:bold; background:var(--chip); border:2px solid var(--line)}
   .dangerbtn{background:#fff !important; color:#c0392b !important; border:2px solid #c0392b !important}
+  /* نافذة القرّاء */
+  #window{display:none}
+  #window.open{display:block}
+  .postlist{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; margin-top:18px}
+  .postcard{background:var(--card); border:2px solid var(--line); border-radius:18px;
+    padding:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:8px}
+  .postcard img{width:100%; max-height:340px; object-fit:contain; border-radius:12px; background:var(--page)}
+  .postcard .posttext{font-size:19px; line-height:1.9; white-space:pre-wrap; margin:0}
+  .postcard .postmeta{color:var(--muted); font-size:14px; margin-top:auto}
   .hidden{display:none !important}
 </style>
 </head>
@@ -261,6 +270,7 @@
     <button type="button" class="navbtn" id="nav-shelf" aria-pressed="true">📖 رف الكتب</button>
     <button type="button" class="navbtn" id="nav-notes" aria-pressed="false">ملاحظاتي 📝</button>
     <button type="button" class="publishbtn" id="nav-publish" aria-pressed="false">📚 انشر كتابك مجاناً</button>
+    <button type="button" class="navbtn" id="nav-window" aria-pressed="false">🪟 نافذة القرّاء</button>
     <button type="button" class="navbtn" id="nav-admin" aria-pressed="false">🔐 الإدارة</button>
     <button type="button" class="publishbtn hidden" id="nav-install">📲 تثبيت المكتبة على الهاتف</button>
   </nav>
@@ -404,6 +414,32 @@
       <div class="pubstatus" id="publish-status" role="status"></div>
     </form>
   </section>
+  <!-- نافذة القرّاء -->
+  <section id="window" aria-label="نافذة القرّاء">
+    <h2 style="margin-top:0">🪟 نافذة القرّاء</h2>
+    <p class="meta">مكان للجميع من أي بلد: انشر مقولة أو اقتباساً أعجبك، وأضف صورة معه إن أردت، فيراه كل من في المكتبة.</p>
+    <form class="publishform" id="post-form" novalidate>
+      <label for="post-name">اسمك (اختياري)</label>
+      <input type="text" id="post-name" autocomplete="name" placeholder="قارئ">
+
+      <label for="post-text">المقولة أو الاقتباس</label>
+      <textarea id="post-text" maxlength="1000" placeholder="اكتب مقولة أو اقتباساً جميلاً…"></textarea>
+
+      <label for="post-image" style="font-size:18px">🖼 إضافة صورة (اختيارية، حتى 2 ميغابايت)</label>
+      <input type="file" id="post-image" accept="image/jpeg,image/png,image/webp,image/gif"
+             style="min-height:64px; font-size:18px; font-weight:bold; cursor:pointer">
+      <p class="meta" style="margin:4px 0 0">تستطيع نشر صورة فقط دون كتابة أي نص، أو نصاً فقط، أو الاثنين معاً.</p>
+
+      <p class="meta" style="margin:14px 0 0">تنبيه صغير: مشاركتك تظهر للجميع فوراً بعد النشر.</p>
+      <div class="pubactions">
+        <button type="submit" class="bigbtn" id="btn-send-post">✨ انشر الآن</button>
+      </div>
+      <div class="pubstatus" id="post-status" role="status"></div>
+    </form>
+    <div class="postlist" id="post-list"></div>
+    <div class="empty hidden" id="no-posts" style="margin-top:18px">لا مشاركات بعد 🌸 كن أول من ينشر في نافذة القرّاء.</div>
+  </section>
+
   <!-- الإدارة -->
   <section id="admin" aria-label="إدارة المكتبة">
     <h2 style="margin-top:0">🔐 إدارة المكتبة</h2>
@@ -439,6 +475,8 @@
       <div id="admin-approved"></div>
       <h3>🚫 طلبات مرفوضة</h3>
       <div id="admin-rejected"></div>
+      <h3>🪟 مشاركات نافذة القرّاء</h3>
+      <div id="admin-posts"></div>
     </div>
   </section>
 </main>
@@ -511,17 +549,20 @@ function showSection(name){
   $("shelf").classList.toggle("hidden", name !== "shelf");
   $("notes").classList.toggle("open", name === "notes");
   $("publish").classList.toggle("open", name === "publish");
+  $("window").classList.toggle("open", name === "window");
   $("admin").classList.toggle("open", name === "admin");
   if(name !== "reader"){ closeReader(); }
   $("nav-shelf").setAttribute("aria-pressed", name === "shelf" ? "true" : "false");
   $("nav-notes").setAttribute("aria-pressed", name === "notes" ? "true" : "false");
   $("nav-publish").setAttribute("aria-pressed", name === "publish" ? "true" : "false");
+  $("nav-window").setAttribute("aria-pressed", name === "window" ? "true" : "false");
   $("nav-admin").setAttribute("aria-pressed", name === "admin" ? "true" : "false");
   window.scrollTo(0,0);
 }
 $("nav-shelf").addEventListener("click", function(){ showSection("shelf"); });
 $("nav-notes").addEventListener("click", function(){ showSection("notes"); renderNotes(); });
 $("nav-publish").addEventListener("click", function(){ showSection("publish"); });
+$("nav-window").addEventListener("click", function(){ showSection("window"); loadPosts(); });
 $("nav-admin").addEventListener("click", function(){ showSection("admin"); });
 
 /* ===== رف الكتب: بحث وتصنيفات ومفضلة ===== */
@@ -612,8 +653,10 @@ function openBook(id){
   $("shelf").classList.add("hidden");
   $("notes").classList.remove("open");
   $("publish").classList.remove("open");
+  $("window").classList.remove("open");
   $("admin").classList.remove("open");
   $("nav-publish").setAttribute("aria-pressed", "false");
+  $("nav-window").setAttribute("aria-pressed", "false");
   $("nav-admin").setAttribute("aria-pressed", "false");
   $("reader").classList.add("open");
   renderPage();
@@ -810,6 +853,86 @@ function loadRemoteBooks(){
   });
 }
 loadRemoteBooks();
+
+/* ===== نافذة القرّاء: مشاركات تظهر فوراً للجميع ===== */
+var postsCache = [];
+function postStatus(msg){
+  var el = $("post-status");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+function postCard(p){
+  var card = document.createElement("article");
+  card.className = "postcard";
+  card.innerHTML =
+    (p.has_image
+      ? '<img alt="صورة مشاركة في نافذة القرّاء" loading="lazy" src="' +
+        API_BASE + "/api/posts/" + p.id + '/image">'
+      : "") +
+    (p.text ? '<p class="posttext">' + esc(p.text) + "</p>" : "") +
+    '<div class="postmeta">✍️ ' + esc(p.name || "قارئ") +
+      (p.created_at ? " · " + esc(String(p.created_at).slice(0, 16)) : "") + "</div>";
+  return card;
+}
+function renderPosts(){
+  var box = $("post-list");
+  box.innerHTML = "";
+  postsCache.forEach(function(p){ box.appendChild(postCard(p)); });
+  $("no-posts").classList.toggle("hidden", postsCache.length > 0);
+}
+function loadPosts(){
+  fetch(API_BASE + "/api/posts").then(function(r){
+    if(!r.ok) throw new Error("posts");
+    return r.json();
+  }).then(function(data){
+    postsCache = data.posts || [];
+    renderPosts();
+  }).catch(function(){
+    if(!postsCache.length){
+      $("no-posts").textContent = "تعذّر جلب المشاركات الآن، تحقق من الاتصال وحاول مرة أخرى 🌸";
+      $("no-posts").classList.remove("hidden");
+    }
+  });
+}
+$("post-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var name = $("post-name").value.trim();
+  var text = $("post-text").value.trim();
+  var image = $("post-image").files[0] || null;
+  if(!text && !image){
+    postStatus("⚠️ اكتب مقولة أو اقتباساً، أو أضف صورة، قبل النشر.");
+    return;
+  }
+  if(image && (image.size > 2 * 1024 * 1024 ||
+     !/^image\/(jpeg|png|webp|gif)$/.test(image.type || ""))){
+    postStatus("⚠️ الصورة يجب أن تكون JPG أو PNG أو WebP أو GIF ولا تتجاوز 2 ميغابايت.");
+    return;
+  }
+  var fd = new FormData();
+  fd.append("name", name);
+  fd.append("text", text);
+  if(image) fd.append("image", image);
+  var btn = $("btn-send-post");
+  btn.disabled = true;
+  postStatus("جارٍ النشر…");
+  fetch(API_BASE + "/api/posts", {method: "POST", body: fd}).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    btn.disabled = false;
+    if(res.data && res.data.ok && res.data.post){
+      postsCache.unshift(res.data.post);
+      renderPosts();
+      $("post-form").reset();
+      postStatus("✅ نُشرت مشاركتك، وهي ظاهرة الآن للجميع في نافذة القرّاء 🪟");
+    } else {
+      postStatus("⚠️ " + ((res.data && res.data.error) ||
+        "تعذّر النشر الآن، تحقق من الاتصال وحاول مرة أخرى."));
+    }
+  }).catch(function(){
+    btn.disabled = false;
+    postStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
+  });
+});
 
 /* ===== انشر كتابك مجاناً: إرسال مباشر إلى الإدارة ===== */
 function publishData(){
@@ -1098,6 +1221,62 @@ function renderAdminList(boxId, items, emptyMsg){
     });
   });
 }
+function renderAdminPosts(posts){
+  var box = $("admin-posts");
+  box.innerHTML = "";
+  if(!posts.length){
+    box.innerHTML = '<div class="empty">لا مشاركات في نافذة القرّاء بعد.</div>';
+    return;
+  }
+  posts.forEach(function(p){
+    var card = document.createElement("article");
+    card.className = "subcard";
+    card.innerHTML =
+      (p.has_image
+        ? '<img alt="صورة مشاركة" loading="lazy" style="max-width:100%;max-height:260px;border-radius:12px" src="' +
+          API_BASE + "/api/posts/" + p.id + '/image">'
+        : "") +
+      (p.text ? '<p class="desc" style="white-space:pre-wrap">' + esc(p.text) + "</p>" : "") +
+      '<div class="meta">✍️ ' + esc(p.name || "قارئ") +
+        (p.created_at ? " · " + esc(String(p.created_at).slice(0, 16)) : "") +
+        " · مشاركة رقم " + p.id + "</div>" +
+      '<div class="rowbtns">' +
+        '<button type="button" class="bigbtn dangerbtn" data-admin-post-delete="' + p.id + '">🗑 حذف المشاركة</button>' +
+      "</div>";
+    box.appendChild(card);
+  });
+  box.querySelectorAll("[data-admin-post-delete]").forEach(function(el){
+    el.addEventListener("click", function(){
+      var id = el.getAttribute("data-admin-post-delete");
+      if(!window.confirm("حذف هذه المشاركة من نافذة القرّاء نهائياً؟")) return;
+      adminFetch("/api/admin/posts/" + id, {method: "DELETE"}).then(function(r){
+        return r.json().then(function(data){ return {status: r.status, data: data}; });
+      }).then(function(res){
+        if(res.data && res.data.ok){
+          adminStatus("✅ حُذفت المشاركة.");
+          postsCache = postsCache.filter(function(p){ return String(p.id) !== String(id); });
+          renderPosts();
+          loadAdminPosts();
+        } else {
+          adminStatus("⚠️ " + ((res.data && res.data.error) || "تعذّر حذف المشاركة."));
+        }
+      }).catch(function(){
+        adminStatus("⚠️ تعذّر الاتصال بخادم المكتبة.");
+      });
+    });
+  });
+}
+function loadAdminPosts(){
+  fetch(API_BASE + "/api/posts").then(function(r){
+    if(!r.ok) throw new Error("posts");
+    return r.json();
+  }).then(function(data){
+    renderAdminPosts(data.posts || []);
+  }).catch(function(){
+    $("admin-posts").innerHTML =
+      '<div class="empty">تعذّر جلب مشاركات نافذة القرّاء الآن.</div>';
+  });
+}
 function loadAdminSubmissions(){
   if(!adminToken) return;
   adminStatus("جارٍ جلب الطلبات…");
@@ -1124,6 +1303,7 @@ function loadAdminSubmissions(){
     renderAdminList("admin-rejected",
       all.filter(function(s){ return s.status === "rejected"; }),
       "لا طلبات مرفوضة.");
+    loadAdminPosts();
     adminStatus("");
   }).catch(function(){
     adminStatus("⚠️ تعذّر جلب الطلبات، تحققي من الاتصال وحاولي التحديث.");
