@@ -274,7 +274,11 @@
   .steps ol{margin:10px 0; padding-inline-start:22px}
   .pubactions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
   .pubstatus{display:none; margin-top:12px; font-weight:bold; text-align:center}
+  #publish-progress{width:100%; height:22px; margin-top:12px}
   .pubstatus.show{display:block}
+  .pubstatus.big{font-size:19px; line-height:1.7; padding:16px; border-radius:16px;
+    border:3px solid var(--accent); background:var(--card)}
+  .pubstatus.big.err{border-color:#c0392b; color:#c0392b}
   /* كتبي: كتب هذا الجهاز وحذف صاحب الكتاب */
   .mybooks{background:var(--card); border:2px solid var(--line); border-radius:18px;
     padding:18px; box-shadow:var(--shadow); margin:14px 0}
@@ -570,9 +574,9 @@
       <input type="text" id="pub-author" autocomplete="off">
       <div class="fielderror" id="err-author">اكتب اسم المؤلف.</div>
 
-      <label for="pub-category">الفئة *</label>
+      <label for="pub-category">الفئة (اختيارية)</label>
       <select id="pub-category">
-        <option value="">اختر الفئة…</option>
+        <option value="">أخرى</option>
         <option>قصص</option>
         <option>روايات</option>
         <option>شعر</option>
@@ -584,7 +588,7 @@
       </select>
       <div class="fielderror" id="err-category">اختر فئة الكتاب.</div>
 
-      <label for="pub-desc">وصف قصير للكتاب *</label>
+      <label for="pub-desc">وصف قصير للكتاب (اختياري)</label>
       <textarea id="pub-desc" placeholder="عن ماذا يتحدث الكتاب؟ سطران يكفيان."></textarea>
       <div class="fielderror" id="err-desc">اكتب وصفاً قصيراً للكتاب.</div>
 
@@ -594,19 +598,14 @@
       <label for="pub-contact">وسيلة تواصل للرد (بريد أو هاتف)</label>
       <input type="text" id="pub-contact" autocomplete="email">
 
-      <label for="pub-pdf">ملف الكتاب PDF * (حتى 15 ميغابايت)</label>
+      <label for="pub-pdf">ملف الكتاب PDF * (حتى 50 ميغابايت)</label>
       <input type="file" id="pub-pdf" accept="application/pdf,.pdf">
       <div class="fielderror" id="err-pdf">اختر ملف الكتاب بصيغة PDF.</div>
 
-      <label for="pub-cover">صورة الغلاف (اختيارية، حتى 2 ميغابايت)</label>
-      <input type="file" id="pub-cover" accept="image/jpeg,image/png,image/webp,image/gif">
-      <div class="fielderror" id="err-cover">الغلاف يجب أن يكون صورة لا تتجاوز 2 ميغابايت.</div>
+      <label for="pub-cover">صورة الغلاف (اختيارية، تُصغَّر تلقائياً مهما كان حجمها)</label>
+      <input type="file" id="pub-cover" accept="image/*">
+      <div class="fielderror" id="err-cover">الغلاف يجب أن يكون صورة.</div>
 
-      <div class="agree">
-        <input type="checkbox" id="pub-agree">
-        <label for="pub-agree">أقرّ أن هذا الكتاب لي أو أن لديّ حق نشره مجاناً</label>
-      </div>
-      <div class="fielderror" id="err-agree">لا بد من الإقرار بأن الكتاب لك أو أن لديك حق نشره مجاناً.</div>
 
       <div class="pubactions">
         <button type="submit" class="bigbtn" id="btn-send-publish">📤 إرسال الطلب إلى الإدارة</button>
@@ -1277,9 +1276,10 @@ function canvasToJpeg(canvas, quality){
     }catch(e){ resolve(null); }
   });
 }
-function compressPostImage(file){
+function compressPostImage(file, maxBytes){
+  maxBytes = maxBytes || 4.8 * 1024 * 1024;
   /* صورة GIF ضمن الحد تبقى كما هي حتى لا تفقد حركتها */
-  if(file.type === "image/gif" && file.size <= 5 * 1024 * 1024){
+  if(file.type === "image/gif" && file.size <= maxBytes){
     return Promise.resolve(file);
   }
   return loadImageForCompress(file).then(function(img){
@@ -1297,7 +1297,7 @@ function compressPostImage(file){
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return canvasToJpeg(canvas, attempts[i][1]).then(function(blob){
-        if(blob && (blob.size <= 4.8 * 1024 * 1024 ||
+        if(blob && (blob.size <= maxBytes ||
                     i === attempts.length - 1)) return blob;
         if(i + 1 < attempts.length) return tryAt(i + 1);
         return blob;
@@ -1723,30 +1723,37 @@ function publishData(){
     desc: $("pub-desc").value.trim(),
     sender: $("pub-sender").value.trim(),
     contact: $("pub-contact").value.trim(),
-    agree: $("pub-agree").checked,
     pdf: $("pub-pdf").files[0] || null,
     cover: $("pub-cover").files[0] || null
   };
 }
+var MAX_PDF_MB = 50;
+function pdfSizeMB(file){ return (file.size / 1024 / 1024).toFixed(1); }
 function publishErrors(d){
   var errors = {};
   if(!d.title) errors.title = true;
   if(!d.author) errors.author = true;
-  if(!d.category) errors.category = true;
-  if(!d.desc) errors.desc = true;
-  if(!d.pdf || d.pdf.size > 15 * 1024 * 1024 ||
-     !/\.pdf$/i.test(d.pdf.name || "")) errors.pdf = true;
-  if(d.cover && (d.cover.size > 2 * 1024 * 1024 ||
-     !/^image\/(jpeg|png|webp|gif)$/.test(d.cover.type || ""))) errors.cover = true;
-  if(!d.agree) errors.agree = true;
+  if(!d.pdf) errors.pdf = "missing";
+  else if(d.pdf.size > MAX_PDF_MB * 1024 * 1024) errors.pdf = "big";
+  else if(!/\.pdf$/i.test(d.pdf.name || "")) errors.pdf = "type";
+  if(d.cover && d.cover.type && d.cover.type.indexOf("image/") !== 0)
+    errors.cover = true;
   return errors;
 }
-function showPublishErrors(errors){
+function showPublishErrors(errors, d){
+  if(errors.pdf === "big" && d && d.pdf){
+    $("err-pdf").textContent = "حجم ملف الكتاب " + pdfSizeMB(d.pdf) +
+      " ميغابايت، والحد الأقصى " + MAX_PDF_MB +
+      " ميغابايت. اختر ملفاً أصغر، ولن يُرسل شيء الآن.";
+  } else if(errors.pdf === "type"){
+    $("err-pdf").textContent = "الملف المختار ليس PDF. اختر ملف الكتاب بصيغة PDF.";
+  } else {
+    $("err-pdf").textContent = "اختر ملف الكتاب بصيغة PDF.";
+  }
   var fields = [
     ["title", "pub-title"], ["author", "pub-author"],
     ["category", "pub-category"], ["desc", "pub-desc"],
-    ["pdf", "pub-pdf"], ["cover", "pub-cover"],
-    ["agree", "pub-agree"]
+    ["pdf", "pub-pdf"], ["cover", "pub-cover"]
   ];
   var firstBad = null;
   fields.forEach(function(pair){
@@ -1758,10 +1765,12 @@ function showPublishErrors(errors){
   if(firstBad) firstBad.focus();
   return !firstBad;
 }
-function publishStatus(msg){
+function publishStatus(msg, isError){
   var el = $("publish-status");
   el.textContent = msg;
-  el.classList.add("show");
+  el.classList.add("show", "big");
+  el.classList.toggle("err", !!isError);
+  try{ el.scrollIntoView({behavior: "smooth", block: "center"}); }catch(e){}
 }
 /* ===== كتبي: كتب هذا الجهاز، وحذف صاحب الكتاب لكتابه ===== */
 var myBooksCache = [];
@@ -1852,57 +1861,106 @@ $("my-books-list").addEventListener("click", function(e){
     myBooksStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
   });
 });
+var publishSending = false;
+$("pub-pdf").addEventListener("change", function(){
+  var f = this.files[0];
+  if(f && f.size > MAX_PDF_MB * 1024 * 1024){
+    showPublishErrors({pdf: "big"}, {pdf: f});
+    publishStatus("⚠️ حجم ملف الكتاب " + pdfSizeMB(f) +
+      " ميغابايت، والحد الأقصى " + MAX_PDF_MB +
+      " ميغابايت. اختر ملفاً أصغر، ولن يُرسل شيء الآن.", true);
+  } else {
+    $("err-pdf").classList.remove("show");
+  }
+});
 $("publish-form").addEventListener("submit", function(e){
   e.preventDefault();
+  if(publishSending) return;
   var d = publishData();
-  if(!showPublishErrors(publishErrors(d))){
-    publishStatus("أكمل الحقول المطلوبة ووافق على الإقرار أولاً.");
+  var errs = publishErrors(d);
+  if(!showPublishErrors(errs, d)){
+    var missing = [];
+    if(errs.title) missing.push("اسم الكتاب");
+    if(errs.author) missing.push("اسم المؤلف");
+    if(errs.pdf === "big") missing.push("ملف أصغر: حجم كتابك " +
+      pdfSizeMB(d.pdf) + " ميغابايت والحد الأقصى " + MAX_PDF_MB + " ميغابايت");
+    else if(errs.pdf) missing.push("ملف الكتاب PDF (حتى " + MAX_PDF_MB + " ميغابايت)");
+    if(errs.cover) missing.push("صورة غلاف صحيحة أو اتركها فارغة");
+    publishStatus("⚠️ لم يُرسل الكتاب بعد. أكمل: " + missing.join("، ") + ".", true);
+    return;
+  }
+  publishSending = true;
+  var btn0 = $("btn-send-publish");
+  btn0.disabled = true;
+  btn0.textContent = d.cover ? "جارٍ تجهيز الغلاف…" : "جارٍ الإرسال…";
+  var coverReady = d.cover
+    ? compressPostImage(d.cover, 1.9 * 1024 * 1024).catch(function(){ return null; })
+    : Promise.resolve(null);
+  coverReady.then(function(coverBlob){
+  if(d.cover && !coverBlob){
+    publishSending = false;
+    btn0.disabled = false;
+    btn0.textContent = "📤 إرسال الطلب إلى الإدارة";
+    publishStatus("⚠️ لم يُرسل الكتاب: تعذّرت قراءة صورة الغلاف على هاتفك. جرّب صورة أخرى أو أرسل دون غلاف.", true);
     return;
   }
   var fd = new FormData();
   fd.append("title", d.title);
   fd.append("author", d.author);
-  fd.append("category", d.category);
+  fd.append("category", d.category || "أخرى");
   fd.append("description", d.desc);
   fd.append("sender_name", d.sender || readerName());
   fd.append("reader_name", readerName());
   fd.append("owner_token", ensureOwnerToken());
   fd.append("contact", d.contact);
-  fd.append("rights_declaration", "true");
   fd.append("pdf", d.pdf);
-  if(d.cover) fd.append("cover", d.cover);
+  if(coverBlob) fd.append("cover", coverBlob, "cover.jpg");
 
-  var btn = $("btn-send-publish"), bar = $("publish-progress");
+  var btn = btn0, bar = $("publish-progress");
   btn.disabled = true;
+  btn.textContent = "جارٍ إرسال الكتاب…";
   bar.classList.remove("hidden");
   bar.value = 0;
-  publishStatus("جارٍ إرسال كتابك إلى الإدارة… لا تغلق الصفحة.");
+  publishStatus("جارٍ إرسال الكتاب… قد يستغرق وقتاً حسب حجمه (" +
+    pdfSizeMB(d.pdf) + " ميغابايت) وسرعة الإنترنت، لا تغلق الصفحة.");
 
   var xhr = new XMLHttpRequest();
   xhr.open("POST", API_BASE + "/api/submissions");
   xhr.upload.addEventListener("progress", function(ev){
-    if(ev.lengthComputable) bar.value = Math.round(ev.loaded * 100 / ev.total);
+    if(!ev.lengthComputable) return;
+    var pct = Math.round(ev.loaded * 100 / ev.total);
+    bar.value = pct;
+    var el = $("publish-status");
+    el.textContent = "جارٍ إرسال الكتاب… " + pct +
+      "٪ — قد يستغرق وقتاً حسب حجمه وسرعة الإنترنت، لا تغلق الصفحة.";
+    el.classList.add("show", "big");
+    el.classList.remove("err");
   });
   xhr.addEventListener("load", function(){
+    publishSending = false;
     btn.disabled = false;
+    btn.textContent = "📤 إرسال الطلب إلى الإدارة";
     bar.classList.add("hidden");
     var data = null;
     try{ data = JSON.parse(xhr.responseText); }catch(err){}
     if(xhr.status >= 200 && xhr.status < 300 && data && data.ok){
-      publishStatus("✅ وصل طلبك إلى الإدارة وهو قيد المراجعة، وظهر في «كتبي» أعلاه. رقم الطلب: " + data.id);
+      publishStatus("✅ وصل كتابك إلى الإدارة بنجاح! وهو الآن قيد المراجعة، وسيظهر على الرف بعد موافقة الإدارة. تجده في «كتبي» أعلاه. رقم الطلب: " + data.id);
       $("publish-form").reset();
       loadMyBooks();
     } else {
-      publishStatus("⚠️ " + ((data && data.error) ||
-        "تعذّر إرسال الطلب الآن، تحقق من الاتصال وحاول مرة أخرى."));
+      publishStatus("⚠️ لم يصل الكتاب إلى الإدارة: " + ((data && data.error) ||
+        "تعذّر إرسال الطلب الآن، تحقق من الاتصال وحاول مرة أخرى."), true);
     }
   });
   xhr.addEventListener("error", function(){
+    publishSending = false;
     btn.disabled = false;
+    btn.textContent = "📤 إرسال الطلب إلى الإدارة";
     bar.classList.add("hidden");
-    publishStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
+    publishStatus("⚠️ لم يصل الكتاب إلى الإدارة: تعذّر الاتصال بخادم المكتبة. تحقق من الإنترنت (جرّب تشغيل VPN إن كنت في سوريا) ثم أرسل مرة أخرى، وكتابك ما زال مكتوباً في النموذج.", true);
   });
   xhr.send(fd);
+  });
 });
 
 /* ===== الإدارة ===== */
@@ -2191,14 +2249,26 @@ if(adminToken){
 (function(){
   var btn = $("nav-install"), help = $("install-help");
   var deferredPrompt = null;
-  var isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
-  if(!isStandalone && btn) btn.classList.remove("hidden");
+  /* خانة التثبيت للمتصفح فقط: تختفي في التطبيق المثبّت (APK) وفي
+     التطبيق المثبّت من المتصفح (standalone). علامة APK في User-Agent،
+     وعلامة WebView العامة "; wv)" تغطي نسخ التطبيق الأقدم أيضاً. */
+  var ua = navigator.userAgent || "";
+  var isInstalledApp =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.navigator.standalone === true ||
+    ua.indexOf("ArejLibraryApp") !== -1 ||
+    ua.indexOf("; wv)") !== -1;
+  if(isInstalledApp){
+    if(btn) btn.classList.add("hidden");
+    if(help) help.classList.add("hidden");
+  } else if(btn) btn.classList.remove("hidden");
 
   window.addEventListener("beforeinstallprompt", function(e){
     e.preventDefault();
     deferredPrompt = e;
-    if(btn && !isStandalone) btn.classList.remove("hidden");
+    if(btn && !isInstalledApp) btn.classList.remove("hidden");
   });
   window.addEventListener("appinstalled", function(){
     deferredPrompt = null;
