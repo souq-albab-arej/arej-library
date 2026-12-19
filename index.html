@@ -245,6 +245,57 @@
   .postcard img{width:100%; max-height:340px; object-fit:contain; border-radius:12px; background:var(--page)}
   .postcard .posttext{font-size:19px; line-height:1.9; white-space:pre-wrap; margin:0}
   .postcard .postmeta{color:var(--muted); font-size:14px; margin-top:auto}
+  .postownbtns{display:flex; gap:8px; flex-wrap:wrap}
+  .postownbtns button{
+    flex:1 1 110px; min-height:46px; border-radius:12px; cursor:pointer;
+    background:var(--chip); color:var(--ink); border:2px solid var(--accent);
+    font-size:16px; font-weight:bold; font-family:inherit; padding:8px;
+  }
+  .postownbtns button.danger{background:#fff; color:#c0392b; border-color:#c0392b}
+  .postidentity{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--chip); border:2px solid var(--line); border-radius:14px;
+    padding:10px 14px; margin-top:14px; font-size:17px;
+  }
+  .postidentity input[type="text"]{flex:1 1 180px; margin:0}
+  .postidentity .smallbtn{
+    min-height:42px; border-radius:999px; cursor:pointer; padding:6px 16px;
+    background:var(--card); color:var(--ink); border:2px solid var(--accent);
+    font-size:15px; font-weight:bold; font-family:inherit;
+  }
+  .composer{position:relative}
+  .composer textarea{padding-bottom:56px}
+  .plusbtn{
+    position:absolute; bottom:12px; inset-inline-end:12px;
+    width:40px; height:40px; border-radius:50%; cursor:pointer;
+    background:var(--accent); color:#fff; border:none;
+    font-size:26px; line-height:1; font-family:inherit; font-weight:bold;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:var(--shadow);
+  }
+  .imgpreview{
+    display:none; align-items:center; gap:12px; margin-top:10px;
+    background:var(--chip); border:2px solid var(--line); border-radius:14px;
+    padding:8px 12px;
+  }
+  .imgpreview.show{display:flex}
+  .imgpreview img{width:72px; height:72px; object-fit:cover; border-radius:10px}
+  .imgpreview .rmimg{
+    margin-inline-start:auto; min-height:42px; border-radius:999px; cursor:pointer;
+    background:#fff; color:#c0392b; border:2px solid #c0392b;
+    font-size:15px; font-weight:bold; font-family:inherit; padding:6px 14px;
+  }
+  .editbanner{
+    display:none; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;
+    background:var(--chip); border:2px dashed var(--accent); border-radius:14px;
+    padding:10px 14px; font-weight:bold;
+  }
+  .editbanner.show{display:flex}
+  .editbanner button{
+    margin-inline-start:auto; min-height:42px; border-radius:999px; cursor:pointer;
+    background:var(--card); color:var(--ink); border:2px solid var(--accent);
+    font-size:15px; font-weight:bold; font-family:inherit; padding:6px 16px;
+  }
   .hidden{display:none !important}
 </style>
 </head>
@@ -417,18 +468,29 @@
   <!-- نافذة القرّاء -->
   <section id="window" aria-label="نافذة القرّاء">
     <h2 style="margin-top:0">🪟 نافذة القرّاء</h2>
-    <p class="meta">مكان للجميع من أي بلد: انشر مقولة أو اقتباساً أعجبك، وأضف صورة معه إن أردت، فيراه كل من في المكتبة.</p>
+    <p class="meta">مكان للجميع من أي بلد: انشر مقولة أو اقتباساً أعجبك، وأضف صورة معه إن أردت، فيراه كل من في المكتبة. وتستطيع تعديل مشاركاتك أو حذفها من جهازك نفسه.</p>
     <form class="publishform" id="post-form" novalidate>
-      <label for="post-name">اسمك (اختياري)</label>
-      <input type="text" id="post-name" autocomplete="name" placeholder="قارئ">
+      <div class="postidentity" id="post-identity"></div>
+
+      <div class="editbanner" id="post-edit-banner">
+        <span>✏️ أنت تعدّل مشاركتك الآن</span>
+        <button type="button" id="btn-cancel-edit">إلغاء التعديل</button>
+      </div>
 
       <label for="post-text">المقولة أو الاقتباس</label>
-      <textarea id="post-text" maxlength="1000" placeholder="اكتب مقولة أو اقتباساً جميلاً…"></textarea>
-
-      <label for="post-image" style="font-size:18px">🖼 إضافة صورة (اختيارية، حتى 2 ميغابايت)</label>
-      <input type="file" id="post-image" accept="image/jpeg,image/png,image/webp,image/gif"
-             style="min-height:64px; font-size:18px; font-weight:bold; cursor:pointer">
-      <p class="meta" style="margin:4px 0 0">تستطيع نشر صورة فقط دون كتابة أي نص، أو نصاً فقط، أو الاثنين معاً.</p>
+      <div class="composer">
+        <textarea id="post-text" maxlength="1000" placeholder="اكتب مقولة أو اقتباساً جميلاً…"></textarea>
+        <button type="button" class="plusbtn" id="btn-add-image"
+                aria-label="إضافة صورة" title="إضافة صورة">＋</button>
+      </div>
+      <input type="file" id="post-image" class="hidden"
+             accept="image/jpeg,image/png,image/webp,image/gif">
+      <div class="imgpreview" id="post-img-preview">
+        <img id="post-img-thumb" alt="معاينة الصورة المختارة">
+        <span id="post-img-label">الصورة المختارة</span>
+        <button type="button" class="rmimg" id="btn-remove-image">✕ إزالة الصورة</button>
+      </div>
+      <p class="meta" style="margin:4px 0 0">اضغط علامة «＋» الصغيرة في زاوية مربع الكتابة لإضافة صورة (اختيارية، حتى 2 ميغابايت). تستطيع نشر صورة فقط دون كتابة أي نص، أو نصاً فقط، أو الاثنين معاً.</p>
 
       <p class="meta" style="margin:14px 0 0">تنبيه صغير: مشاركتك تظهر للجميع فوراً بعد النشر.</p>
       <div class="pubactions">
@@ -854,13 +916,141 @@ function loadRemoteBooks(){
 }
 loadRemoteBooks();
 
-/* ===== نافذة القرّاء: مشاركات تظهر فوراً للجميع ===== */
+/* ===== نافذة القرّاء: مشاركات تظهر فوراً للجميع =====
+   الاسم يُكتب مرة واحدة ويُحفظ على الجهاز مع رمز مالك سرّي،
+   وبه يستطيع الناشر تعديل مشاركاته أو حذفها من جهازه نفسه. */
 var postsCache = [];
+var editingPost = null;      /* {id, has_image, remove_image} أثناء التعديل */
+var previewObjectUrl = null;
 function postStatus(msg){
   var el = $("post-status");
   el.textContent = msg;
   el.classList.add("show");
 }
+function readerName(){ return store("library-reader-name") || ""; }
+function ownerToken(){ return store("library-owner-token") || ""; }
+function ensureOwnerToken(){
+  var t = ownerToken();
+  if(t) return t;
+  var bytes = new Uint8Array(32);
+  if(window.crypto && crypto.getRandomValues){
+    crypto.getRandomValues(bytes);
+  } else {
+    for(var i = 0; i < bytes.length; i++){
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  t = Array.prototype.map.call(bytes, function(b){
+    return ("0" + b.toString(16)).slice(-2);
+  }).join("");
+  store("library-owner-token", t);
+  return t;
+}
+function renderIdentity(editingName){
+  var box = $("post-identity");
+  var name = readerName();
+  if(name && !editingName){
+    box.innerHTML =
+      "<span>✍️ تنشر باسم: <strong>" + esc(name) + "</strong></span>" +
+      '<button type="button" class="smallbtn" id="btn-change-name">تغيير الاسم</button>';
+    $("btn-change-name").addEventListener("click", function(){
+      renderIdentity(true);
+      var input = $("post-name");
+      input.focus();
+      input.select();
+    });
+    return;
+  }
+  box.innerHTML =
+    '<label for="post-name" style="margin:0">' +
+      (name ? "الاسم الجديد" : "اسمك في المكتبة (يُكتب مرة واحدة ويُحفظ على هاتفك)") +
+    "</label>" +
+    '<input type="text" id="post-name" autocomplete="name" maxlength="100" ' +
+      'placeholder="اكتب اسمك" value="' + esc(name) + '">' +
+    (name
+      ? '<button type="button" class="smallbtn" id="btn-save-name">حفظ الاسم</button>' +
+        '<button type="button" class="smallbtn" id="btn-cancel-name">إلغاء</button>'
+      : "");
+  if(name){
+    $("btn-cancel-name").addEventListener("click", function(){
+      renderIdentity(false);
+    });
+    $("btn-save-name").addEventListener("click", saveNewName);
+    $("post-name").addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); saveNewName(); }
+    });
+  }
+}
+function saveNewName(){
+  var name = $("post-name").value.trim();
+  if(!name){
+    postStatus("⚠️ اكتب الاسم الجديد أولاً.");
+    return;
+  }
+  store("library-reader-name", name);
+  var token = ensureOwnerToken();
+  renderIdentity(false);
+  /* تحديث الاسم على المشاركات القديمة أيضاً، برمز المالك */
+  fetch(API_BASE + "/api/posts/rename", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({owner_token: token, name: name})
+  }).then(function(r){ return r.json(); }).then(function(data){
+    if(data && data.ok){
+      postsCache.forEach(function(p){ if(p.is_mine) p.name = name; });
+      renderPosts();
+      postStatus("✅ حُفظ اسمك الجديد، وتحدّث على مشاركاتك السابقة أيضاً.");
+    } else {
+      postStatus("✅ حُفظ اسمك على هاتفك، وسيظهر على مشاركاتك الجديدة.");
+    }
+  }).catch(function(){
+    postStatus("✅ حُفظ اسمك على هاتفك، وسيظهر على مشاركاتك الجديدة.");
+  });
+}
+function clearImagePreview(){
+  if(previewObjectUrl){
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+  $("post-img-preview").classList.remove("show");
+  $("post-img-thumb").removeAttribute("src");
+}
+function showFilePreview(file){
+  clearImagePreview();
+  previewObjectUrl = URL.createObjectURL(file);
+  $("post-img-thumb").src = previewObjectUrl;
+  $("post-img-label").textContent = "الصورة المختارة";
+  $("post-img-preview").classList.add("show");
+}
+function showCurrentImagePreview(postId){
+  clearImagePreview();
+  $("post-img-thumb").src = API_BASE + "/api/posts/" + postId + "/image";
+  $("post-img-label").textContent = "صورة المشاركة الحالية";
+  $("post-img-preview").classList.add("show");
+}
+$("btn-add-image").addEventListener("click", function(){
+  $("post-image").click();
+});
+$("post-image").addEventListener("change", function(){
+  var image = $("post-image").files[0] || null;
+  if(!image) return;
+  if(image.size > 2 * 1024 * 1024 ||
+     !/^image\/(jpeg|png|webp|gif)$/.test(image.type || "")){
+    $("post-image").value = "";
+    postStatus("⚠️ الصورة يجب أن تكون JPG أو PNG أو WebP أو GIF ولا تتجاوز 2 ميغابايت.");
+    return;
+  }
+  if(editingPost) editingPost.remove_image = false;
+  showFilePreview(image);
+});
+$("btn-remove-image").addEventListener("click", function(){
+  $("post-image").value = "";
+  clearImagePreview();
+  if(editingPost && editingPost.has_image){
+    editingPost.remove_image = true;
+    postStatus("ستُحذف صورة المشاركة عند حفظ التعديل.");
+  }
+});
 function postCard(p){
   var card = document.createElement("article");
   card.className = "postcard";
@@ -871,7 +1061,22 @@ function postCard(p){
       : "") +
     (p.text ? '<p class="posttext">' + esc(p.text) + "</p>" : "") +
     '<div class="postmeta">✍️ ' + esc(p.name || "قارئ") +
-      (p.created_at ? " · " + esc(String(p.created_at).slice(0, 16)) : "") + "</div>";
+      (p.created_at ? " · " + esc(String(p.created_at).slice(0, 16)) : "") +
+      (p.updated_at ? " · معدّلة" : "") + "</div>" +
+    (p.is_mine
+      ? '<div class="postownbtns">' +
+          '<button type="button" data-edit-post="' + p.id + '">✏️ تعديل</button>' +
+          '<button type="button" class="danger" data-delete-post="' + p.id + '">🗑 حذف</button>' +
+        "</div>"
+      : "");
+  var editBtn = card.querySelector("[data-edit-post]");
+  if(editBtn){
+    editBtn.addEventListener("click", function(){ startEditPost(p); });
+  }
+  var delBtn = card.querySelector("[data-delete-post]");
+  if(delBtn){
+    delBtn.addEventListener("click", function(){ deleteOwnPost(p); });
+  }
   return card;
 }
 function renderPosts(){
@@ -881,7 +1086,10 @@ function renderPosts(){
   $("no-posts").classList.toggle("hidden", postsCache.length > 0);
 }
 function loadPosts(){
-  fetch(API_BASE + "/api/posts").then(function(r){
+  var headers = {};
+  var token = ownerToken();
+  if(token) headers["X-Owner-Token"] = token;
+  fetch(API_BASE + "/api/posts", {headers: headers}).then(function(r){
     if(!r.ok) throw new Error("posts");
     return r.json();
   }).then(function(data){
@@ -894,13 +1102,75 @@ function loadPosts(){
     }
   });
 }
+function startEditPost(p){
+  editingPost = {id: p.id, has_image: !!p.has_image, remove_image: false};
+  $("post-text").value = p.text || "";
+  $("post-image").value = "";
+  if(p.has_image) showCurrentImagePreview(p.id);
+  else clearImagePreview();
+  $("post-edit-banner").classList.add("show");
+  $("btn-send-post").textContent = "💾 حفظ التعديل";
+  postStatus("عدّل النص أو الصورة، ثم اضغط «حفظ التعديل».");
+  $("post-form").scrollIntoView({behavior: "smooth", block: "start"});
+  $("post-text").focus();
+}
+function endEditPost(){
+  editingPost = null;
+  $("post-edit-banner").classList.remove("show");
+  $("btn-send-post").textContent = "✨ انشر الآن";
+  $("post-text").value = "";
+  $("post-image").value = "";
+  clearImagePreview();
+}
+$("btn-cancel-edit").addEventListener("click", function(){
+  endEditPost();
+  postStatus("أُلغي التعديل، وبقيت مشاركتك كما هي.");
+});
+function deleteOwnPost(p){
+  if(!window.confirm("حذف مشاركتك هذه من نافذة القرّاء نهائياً؟")) return;
+  fetch(API_BASE + "/api/posts/" + p.id, {
+    method: "DELETE",
+    headers: {"X-Owner-Token": ensureOwnerToken()}
+  }).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.data && res.data.ok){
+      if(editingPost && String(editingPost.id) === String(p.id)) endEditPost();
+      postsCache = postsCache.filter(function(x){
+        return String(x.id) !== String(p.id);
+      });
+      renderPosts();
+      postStatus("✅ حُذفت مشاركتك من نافذة القرّاء.");
+    } else {
+      postStatus("⚠️ " + ((res.data && res.data.error) ||
+        "تعذّر حذف المشاركة الآن، حاول مرة أخرى."));
+    }
+  }).catch(function(){
+    postStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
+  });
+}
 $("post-form").addEventListener("submit", function(e){
   e.preventDefault();
-  var name = $("post-name").value.trim();
+  /* الاسم: يُطلب أول مرة فقط، ثم يأتي من المحفوظ على الجهاز */
+  var name = readerName();
+  if(!name){
+    var nameInput = $("post-name");
+    name = nameInput ? nameInput.value.trim() : "";
+    if(!name){
+      postStatus("⚠️ اكتب اسمك أولاً، سيُحفظ على هاتفك ولن يُطلب منك مرة أخرى.");
+      if(nameInput) nameInput.focus();
+      return;
+    }
+    store("library-reader-name", name);
+    renderIdentity(false);
+  }
+  var token = ensureOwnerToken();
   var text = $("post-text").value.trim();
   var image = $("post-image").files[0] || null;
-  if(!text && !image){
-    postStatus("⚠️ اكتب مقولة أو اقتباساً، أو أضف صورة، قبل النشر.");
+  var keepCurrentImage = !!(editingPost && editingPost.has_image &&
+    !editingPost.remove_image);
+  if(!text && !image && !keepCurrentImage){
+    postStatus("⚠️ اكتب مقولة أو اقتباساً، أو أضف صورة بعلامة «＋»، قبل النشر.");
     return;
   }
   if(image && (image.size > 2 * 1024 * 1024 ||
@@ -911,19 +1181,39 @@ $("post-form").addEventListener("submit", function(e){
   var fd = new FormData();
   fd.append("name", name);
   fd.append("text", text);
+  fd.append("owner_token", token);
   if(image) fd.append("image", image);
+  if(editingPost && editingPost.remove_image && !image){
+    fd.append("remove_image", "1");
+  }
+  var url = editingPost
+    ? API_BASE + "/api/posts/" + editingPost.id + "/edit"
+    : API_BASE + "/api/posts";
   var btn = $("btn-send-post");
   btn.disabled = true;
-  postStatus("جارٍ النشر…");
-  fetch(API_BASE + "/api/posts", {method: "POST", body: fd}).then(function(r){
+  postStatus(editingPost ? "جارٍ حفظ التعديل…" : "جارٍ النشر…");
+  fetch(url, {method: "POST", body: fd}).then(function(r){
     return r.json().then(function(data){ return {status: r.status, data: data}; });
   }).then(function(res){
     btn.disabled = false;
     if(res.data && res.data.ok && res.data.post){
-      postsCache.unshift(res.data.post);
-      renderPosts();
-      $("post-form").reset();
-      postStatus("✅ نُشرت مشاركتك، وهي ظاهرة الآن للجميع في نافذة القرّاء 🪟");
+      var post = res.data.post;
+      post.is_mine = true;
+      if(editingPost){
+        postsCache = postsCache.map(function(x){
+          return String(x.id) === String(post.id) ? post : x;
+        });
+        endEditPost();
+        renderPosts();
+        postStatus("✅ حُفظ تعديل مشاركتك، وهو ظاهر الآن للجميع 🪟");
+      } else {
+        postsCache.unshift(post);
+        renderPosts();
+        $("post-text").value = "";
+        $("post-image").value = "";
+        clearImagePreview();
+        postStatus("✅ نُشرت مشاركتك باسمك، وهي ظاهرة الآن للجميع في نافذة القرّاء 🪟");
+      }
     } else {
       postStatus("⚠️ " + ((res.data && res.data.error) ||
         "تعذّر النشر الآن، تحقق من الاتصال وحاول مرة أخرى."));
@@ -933,6 +1223,7 @@ $("post-form").addEventListener("submit", function(e){
     postStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
   });
 });
+renderIdentity(false);
 
 /* ===== انشر كتابك مجاناً: إرسال مباشر إلى الإدارة ===== */
 function publishData(){
