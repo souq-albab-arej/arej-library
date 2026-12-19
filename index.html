@@ -379,6 +379,18 @@
   <!-- الإدارة -->
   <section id="admin" aria-label="إدارة المكتبة">
     <h2 style="margin-top:0">🔐 إدارة المكتبة</h2>
+    <div class="adminbox hidden" id="admin-setup-box">
+      <p style="margin-top:0; font-weight:bold">تعيين كلمة مرور الإدارة</p>
+      <p>اكتبي كلمة المرور التي اخترتِها لنفسك (8 أحرف على الأقل)، ثم أكّديها، واضغطي حفظ. هذا الرابط يعمل مرة واحدة فقط.</p>
+      <label for="setup-password" style="font-weight:bold">كلمة مرور الإدارة الجديدة</label>
+      <input type="password" id="setup-password" autocomplete="new-password">
+      <label for="setup-password2" style="font-weight:bold">تأكيد كلمة المرور</label>
+      <input type="password" id="setup-password2" autocomplete="new-password">
+      <div class="pubactions">
+        <button type="button" class="bigbtn" id="btn-setup-save">حفظ كلمة المرور</button>
+      </div>
+      <div class="pubstatus" id="setup-status" role="status"></div>
+    </div>
     <div class="adminbox" id="admin-login-box">
       <label for="admin-password" style="font-weight:bold">كلمة مرور الإدارة</label>
       <input type="password" id="admin-password" autocomplete="current-password">
@@ -910,6 +922,49 @@ $("btn-admin-login").addEventListener("click", function(){
       loadAdminSubmissions();
     } else {
       st.textContent = "⚠️ " + ((res.data && res.data.error) || "تعذّر الدخول.");
+    }
+  }).catch(function(){
+    st.textContent = "⚠️ تعذّر الاتصال بخادم المكتبة.";
+  });
+});
+/* تعيين كلمة مرور الإدارة برابط لمرة واحدة: #setup=<token> */
+var setupToken = null;
+(function(){
+  var m = /[#&]setup=([^&]+)/.exec(window.location.hash || "");
+  if(m){
+    try{ setupToken = decodeURIComponent(m[1]); }catch(e){ setupToken = m[1]; }
+    $("admin-setup-box").classList.remove("hidden");
+    $("admin-login-box").classList.add("hidden");
+    showSection("admin");
+  }
+})();
+$("btn-setup-save").addEventListener("click", function(){
+  var pw = $("setup-password").value;
+  var pw2 = $("setup-password2").value;
+  var st = $("setup-status");
+  st.classList.add("show");
+  if(pw.length < 8){ st.textContent = "⚠️ كلمة المرور يجب أن تكون 8 أحرف على الأقل."; return; }
+  if(pw !== pw2){ st.textContent = "⚠️ كلمتا المرور غير متطابقتين، أعيدي كتابتهما."; return; }
+  st.textContent = "جارٍ الحفظ…";
+  fetch(API_BASE + "/api/admin/set-password", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({token: setupToken, password: pw})
+  }).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.data && res.data.ok){
+      setupToken = null;
+      $("setup-password").value = "";
+      $("setup-password2").value = "";
+      try{ history.replaceState(null, "", window.location.pathname + window.location.search); }catch(e){}
+      $("admin-setup-box").classList.add("hidden");
+      $("admin-login-box").classList.remove("hidden");
+      var lst = $("admin-login-status");
+      lst.classList.add("show");
+      lst.textContent = "✅ تم تعيين كلمة مرور الإدارة. ادخلي بها الآن من هنا.";
+    } else {
+      st.textContent = "⚠️ " + ((res.data && res.data.error) || "تعذّر الحفظ، حاولي مرة أخرى.");
     }
   }).catch(function(){
     st.textContent = "⚠️ تعذّر الاتصال بخادم المكتبة.";
