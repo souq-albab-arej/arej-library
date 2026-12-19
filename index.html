@@ -254,6 +254,23 @@
   .pubactions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
   .pubstatus{display:none; margin-top:12px; font-weight:bold; text-align:center}
   .pubstatus.show{display:block}
+  /* كتبي: كتب هذا الجهاز وحذف صاحب الكتاب */
+  .mybooks{background:var(--card); border:2px solid var(--line); border-radius:18px;
+    padding:18px; box-shadow:var(--shadow); margin:14px 0}
+  .mybooks h3{margin:0 0 4px; font-size:20px}
+  .mybooklist{display:flex; flex-direction:column; gap:10px; margin-top:12px}
+  .mybook{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--page); border:2px solid var(--line); border-radius:14px;
+    padding:10px 14px}
+  .mybook .mbinfo{flex:1 1 200px; min-width:0}
+  .mybook .mbtitle{font-weight:bold; font-size:17px}
+  .mybook .mbmeta{color:var(--muted); font-size:13px}
+  .mybook .delmybook{
+    min-height:38px; border-radius:999px; cursor:pointer; padding:4px 14px;
+    background:#fff; color:#c0392b; border:2px solid #c0392b;
+    font-size:14px; font-weight:bold; font-family:inherit;
+  }
+  .mybook .delmybook:disabled{opacity:.5; cursor:default}
   footer{text-align:center; color:var(--muted); padding:18px; font-size:14px}
   .cover img{max-width:100%; max-height:230px; border-radius:10px; object-fit:contain}
   .apinote{display:none; background:var(--chip); border:2px dashed var(--line);
@@ -517,6 +534,12 @@
         <li>الكتاب لا يظهر فوراً، بل بعد مراجعة إدارة المكتبة والموافقة عليه.</li>
       </ol>
     </div>
+    <div class="mybooks" id="my-books-box">
+      <h3>📖 كتبي</h3>
+      <p class="meta" style="margin:0">الكتب التي أرسلتها من هذا الجهاز، وحالتها عند الإدارة. تستطيع حذف كتابك بنفسك متى أردت، وإن كان منشوراً على الرف اختفى فوراً. أما الكتب المرسلة قبل إضافة «كتبي» فلا تظهر هنا، وحذفها يكون من الإدارة.</p>
+      <div class="mybooklist" id="my-books-list"></div>
+      <div class="pubstatus" id="my-books-status" role="status"></div>
+    </div>
     <form class="publishform" id="publish-form" novalidate>
       <label for="pub-title">اسم الكتاب *</label>
       <input type="text" id="pub-title" autocomplete="off">
@@ -729,7 +752,9 @@ function showSection(name){
 }
 $("nav-shelf").addEventListener("click", function(){ showSection("shelf"); });
 $("nav-notes").addEventListener("click", function(){ showSection("notes"); renderNotes(); });
-$("nav-publish").addEventListener("click", function(){ showSection("publish"); });
+$("nav-publish").addEventListener("click", function(){
+  showSection("publish"); loadMyBooks();
+});
 $("nav-window").addEventListener("click", function(){ showSection("window"); loadPosts(); });
 $("nav-admin").addEventListener("click", function(){ showSection("admin"); });
 
@@ -1717,6 +1742,95 @@ function publishStatus(msg){
   el.textContent = msg;
   el.classList.add("show");
 }
+/* ===== كتبي: كتب هذا الجهاز، وحذف صاحب الكتاب لكتابه ===== */
+var myBooksCache = [];
+function myBooksStatus(msg){
+  var el = $("my-books-status");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+function myBookStatusLabel(status){
+  if(status === "approved") return "✅ منشور على الرف";
+  if(status === "rejected") return "❌ مرفوض";
+  return "⏳ قيد المراجعة";
+}
+function renderMyBooks(){
+  var box = $("my-books-list");
+  if(!myBooksCache.length){
+    box.innerHTML = '<p class="meta" style="margin:0">لا كتب أرسلتها من هذا الجهاز بعد 🌸 أرسل كتابك من النموذج التالي وسيظهر هنا.</p>';
+    return;
+  }
+  box.innerHTML = myBooksCache.map(function(b){
+    return '<div class="mybook">' +
+      '<div class="mbinfo">' +
+        '<div class="mbtitle">' + esc(b.title || "") + '</div>' +
+        '<div class="mbmeta">' + esc(myBookStatusLabel(b.status)) +
+          (b.created_at ? " · أُرسل في " + esc(String(b.created_at).slice(0, 16)) : "") +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="delmybook" data-my-book-delete="' + b.id +
+        '">🗑 حذف كتابي</button>' +
+    '</div>';
+  }).join("");
+}
+function loadMyBooks(){
+  var name = readerName();
+  if(name && !$("pub-sender").value.trim()) $("pub-sender").value = name;
+  var token = ownerToken();
+  if(!token){ myBooksCache = []; renderMyBooks(); return; }
+  fetch(API_BASE + "/api/my-books", {
+    headers: {"X-Owner-Token": token}
+  }).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.data && res.data.ok){
+      myBooksCache = res.data.books || [];
+      renderMyBooks();
+    } else {
+      myBooksStatus("⚠️ " + ((res.data && res.data.error) ||
+        "تعذّر جلب كتبك الآن، حاول مرة أخرى."));
+    }
+  }).catch(function(){
+    myBooksStatus("⚠️ تعذّر الاتصال بخادم المكتبة لجلب كتبك، تحقق من الإنترنت.");
+  });
+}
+$("my-books-list").addEventListener("click", function(e){
+  var btn = e.target.closest ? e.target.closest("[data-my-book-delete]") : null;
+  if(!btn) return;
+  var id = btn.getAttribute("data-my-book-delete");
+  var book = null;
+  myBooksCache.forEach(function(b){ if(String(b.id) === String(id)) book = b; });
+  var title = book ? book.title : "";
+  if(!window.confirm("حذف كتابك «" + title + "» نهائياً؟ " +
+      "إن كان منشوراً على الرف سيختفي فوراً، ولا يمكن التراجع.")) return;
+  btn.disabled = true;
+  fetch(API_BASE + "/api/submissions/" + id, {
+    method: "DELETE",
+    headers: {"X-Owner-Token": ownerToken()}
+  }).then(function(r){
+    return r.json().then(function(data){ return {status: r.status, data: data}; });
+  }).then(function(res){
+    if(res.data && res.data.ok){
+      myBooksCache = myBooksCache.filter(function(b){
+        return String(b.id) !== String(id);
+      });
+      renderMyBooks();
+      /* إن كان منشوراً، أزله من الرف فوراً دون إعادة تحميل */
+      for(var i = BOOKS.length - 1; i >= 0; i--){
+        if(BOOKS[i].id === "api-" + id) BOOKS.splice(i, 1);
+      }
+      renderCats(); renderBooks();
+      myBooksStatus("✅ حُذف كتابك «" + title + "» نهائياً.");
+    } else {
+      btn.disabled = false;
+      myBooksStatus("⚠️ " + ((res.data && res.data.error) ||
+        "تعذّر حذف الكتاب الآن، حاول مرة أخرى."));
+    }
+  }).catch(function(){
+    btn.disabled = false;
+    myBooksStatus("⚠️ تعذّر الاتصال بخادم المكتبة، تحقق من الإنترنت وحاول مرة أخرى.");
+  });
+});
 $("publish-form").addEventListener("submit", function(e){
   e.preventDefault();
   var d = publishData();
@@ -1729,7 +1843,9 @@ $("publish-form").addEventListener("submit", function(e){
   fd.append("author", d.author);
   fd.append("category", d.category);
   fd.append("description", d.desc);
-  fd.append("sender_name", d.sender);
+  fd.append("sender_name", d.sender || readerName());
+  fd.append("reader_name", readerName());
+  fd.append("owner_token", ensureOwnerToken());
   fd.append("contact", d.contact);
   fd.append("rights_declaration", "true");
   fd.append("pdf", d.pdf);
@@ -1752,8 +1868,9 @@ $("publish-form").addEventListener("submit", function(e){
     var data = null;
     try{ data = JSON.parse(xhr.responseText); }catch(err){}
     if(xhr.status >= 200 && xhr.status < 300 && data && data.ok){
-      publishStatus("✅ وصل طلبك إلى الإدارة وهو قيد المراجعة. رقم الطلب: " + data.id);
+      publishStatus("✅ وصل طلبك إلى الإدارة وهو قيد المراجعة، وظهر في «كتبي» أعلاه. رقم الطلب: " + data.id);
       $("publish-form").reset();
+      loadMyBooks();
     } else {
       publishStatus("⚠️ " + ((data && data.error) ||
         "تعذّر إرسال الطلب الآن، تحقق من الاتصال وحاول مرة أخرى."));
