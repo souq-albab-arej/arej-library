@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://souq-albab-arej.github.io/arej-library/sitemap.xml
