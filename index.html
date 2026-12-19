@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مكتبة إلكترونية — كتب للقراءة والتحميل</title>
 <meta name="description" content="مكتبة إلكترونية عربية: اقرأ وحمّل كتباً مجانية من هاتفك أو حاسوبك.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e7548c">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="المكتبة">
 <style>
   *{box-sizing:border-box}
   :root{
@@ -254,10 +262,30 @@
     <button type="button" class="navbtn" id="nav-notes" aria-pressed="false">ملاحظاتي 📝</button>
     <button type="button" class="publishbtn" id="nav-publish" aria-pressed="false">📚 انشر كتابك مجاناً</button>
     <button type="button" class="navbtn" id="nav-admin" aria-pressed="false">🔐 الإدارة</button>
+    <button type="button" class="publishbtn hidden" id="nav-install">📲 تثبيت المكتبة على الهاتف</button>
   </nav>
 </header>
 
 <main>
+  <!-- تعليمات تثبيت المكتبة على الهاتف -->
+  <section id="install-help" class="hidden" aria-label="تثبيت المكتبة على الهاتف" style="background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow)">
+    <h2 style="margin-top:0">📲 تثبيت المكتبة على هاتفك</h2>
+    <p style="margin:0 0 8px">ثبّتي المكتبة على الشاشة الرئيسية لتصبح مثل تطبيق تفتحينه بضغطة واحدة:</p>
+    <p style="margin:0 0 4px"><strong>في كروم على أندرويد:</strong></p>
+    <ol style="margin:0 0 10px;padding-inline-start:22px">
+      <li>اضغطي قائمة النقاط الثلاث <strong>⋮</strong> أعلى المتصفح.</li>
+      <li>اختاري <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</li>
+      <li>اضغطي <strong>«تثبيت»</strong>، وستظهر أيقونة المكتبة على شاشتك 🌸</li>
+    </ol>
+    <p style="margin:0 0 4px"><strong>في سفاري على آيفون:</strong></p>
+    <ol style="margin:0 0 12px;padding-inline-start:22px">
+      <li>اضغطي زر المشاركة <strong>⬆️</strong> أسفل المتصفح.</li>
+      <li>اختاري <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</li>
+      <li>اضغطي <strong>«إضافة»</strong>، وستظهر أيقونة المكتبة على شاشتك 🌸</li>
+    </ol>
+    <button type="button" class="navbtn" id="btn-install-close">إغلاق</button>
+  </section>
+
   <!-- رف الكتب -->
   <section id="shelf">
     <div class="searchrow">
@@ -1105,6 +1133,54 @@ if(adminToken){
   setAdminLoggedIn(true);
   loadAdminSubmissions();
 }
+
+/* ===== تثبيت المكتبة على الهاتف (PWA) ===== */
+(function(){
+  var btn = $("nav-install"), help = $("install-help");
+  var deferredPrompt = null;
+  var isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  if(!isStandalone && btn) btn.classList.remove("hidden");
+
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    if(btn && !isStandalone) btn.classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled", function(){
+    deferredPrompt = null;
+    if(btn) btn.classList.add("hidden");
+    if(help) help.classList.add("hidden");
+  });
+
+  if(btn) btn.addEventListener("click", function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(choice){
+        if(choice && choice.outcome === "accepted"){
+          btn.classList.add("hidden");
+          if(help) help.classList.add("hidden");
+        }
+        deferredPrompt = null;
+      }).catch(function(){ deferredPrompt = null; });
+    } else if(help){
+      help.classList.toggle("hidden");
+      if(!help.classList.contains("hidden")){
+        help.scrollIntoView({behavior:"smooth", block:"start"});
+      }
+    }
+  });
+  var closeBtn = $("btn-install-close");
+  if(closeBtn) closeBtn.addEventListener("click", function(){
+    if(help) help.classList.add("hidden");
+  });
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+})();
 
 /* إخفاء رسالة الفتح بعد تجهيز الصفحة */
 requestAnimationFrame(function(){
